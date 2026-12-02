@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Pesan broadcast (pengumuman) yang sudah dipublikasikan admin.
- * Aplikasi mobile memakainya untuk kotak masuk + notifikasi lokal.
+ * Aplikasi native menampilkannya sebagai kartu informasi di beranda.
  */
 export const GET = withApi(async () => {
   const user = await requireApiUser();

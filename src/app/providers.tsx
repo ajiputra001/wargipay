@@ -18,14 +18,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
       })
   );
 
+  // Migrasi pengguna dari versi web lama: hentikan service worker/PWA lama.
+  // Web saat ini tetap responsif, tetapi distribusi aplikasi utama dilakukan
+  // lewat APK native Flutter.
   useEffect(() => {
-    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
-      navigator.serviceWorker
-        .register("/sw.js")
-        .then((registration) => registration.update())
-        .catch(() => {
-          // Service worker is an enhancement; failure must not break the app.
-        });
+    if (!("serviceWorker" in navigator)) return;
+    void navigator.serviceWorker.getRegistrations().then((registrations) =>
+      Promise.all(registrations.map((registration) => registration.unregister()))
+    );
+    if ("caches" in window) {
+      void caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key))));
     }
   }, []);
 

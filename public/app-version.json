@@ -1,14 +1,14 @@
 {
-  "version": "1.7.7",
-  "versionCode": 27,
+  "version": "2.0.0",
+  "versionCode": 28,
   "url": "/api/app/download",
   "notes": [
-    "Logo 20 game teratas: Mobile Legends, Free Fire, Honkai Star Rail, Valorant, PSN, Steam, Roblox, PUBG-klasik, Arena Breakout, LoL, dll",
-    "Logo aplikasi premium lengkap (ChatGPT, Gemini, Canva, CapCut, Telegram, Perplexity, PicsArt)",
-    "Footer WARGIPAY DIGITAL NUSANTARA · Powered by Ajiputra-tech"
+    "Aplikasi native Flutter generasi baru dengan navigasi PPOB yang lebih ringkas",
+    "Katalog operator, checkout PIN, saldo, deposit, QRIS, dan riwayat dalam satu alur",
+    "Tidak memakai WebView atau PWA"
   ],
-  "releasedAt": "2026-11-19",
+  "releasedAt": "2026-12-03",
   "minVersionCode": 0,
-  "sha256": "06c62728bae056a313948f4957e550ff044d685c53dbe063d0b2e25f08e527a4",
-  "size": 30286866
+  "sha256": "c35ee00f406f1a1f1c25d5647d1b5824d2ba0050943b777e58c8f2ec8eb2dd00",
+  "size": 59325046
 }

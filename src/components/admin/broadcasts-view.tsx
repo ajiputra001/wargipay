@@ -246,8 +246,8 @@ export function AdminBroadcastsView() {
               </Button>
             </div>
             <p className="text-[10px] leading-relaxed text-slate-500">
-              Pesan terkirim muncul di kotak masuk aplikasi dan sebagai notifikasi lokal saat
-              pengguna membuka aplikasi. Tidak butuh Firebase.
+              Pesan terkirim muncul sebagai informasi di beranda aplikasi native saat
+              pengguna membuka atau memuat ulang aplikasi.
             </p>
           </div>
         </div>

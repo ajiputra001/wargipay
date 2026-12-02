@@ -11,12 +11,6 @@ export const metadata: Metadata = {
   description:
     "Wargipay adalah aplikasi PPOB all-in-one: pulsa semua operator, paket data, token listrik PLN, top-up e-wallet, voucher game, streaming, dan pembayaran tagihan.",
   applicationName: "Wargipay",
-  manifest: "/manifest.webmanifest",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Wargipay",
-  },
   icons: {
     icon: [
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },

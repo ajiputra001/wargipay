@@ -1,16 +1,23 @@
-# wargipay_app
+# Wargipay Native
 
-A new Flutter project.
+Aplikasi native Flutter generasi baru untuk Wargipay PPOB.
 
-## Getting Started
+## Prinsip aplikasi
 
-This project is a starting point for a Flutter application.
+- Native Android Flutter, bukan WebView dan bukan PWA.
+- Backend, akun, saldo, katalog, transaksi, dan provider tetap memakai API
+  produksi Wargipay.
+- Package ID tetap `id.wargipay.wargipay_app` agar versi `2.0.0+28` dapat
+  menggantikan APK Wargipay sebelumnya.
+- Tidak ada auto-installer APK lama. Distribusi rilis dilakukan melalui kanal
+  Android resmi atau APK yang dibangun dari source ini.
 
-A few resources to get you started if this is your first Flutter project:
+## Menjalankan
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```bash
+flutter pub get
+flutter analyze
+flutter build apk --release
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Backend production default: `https://wargipay.ajiputra.my.id`.

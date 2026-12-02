@@ -12,11 +12,11 @@ export default function DownloadPage() {
         <Image src="/logo-wargipay.png" alt="Wargipay" width={160} height={40}
             className="mx-auto h-10 w-auto object-contain" />
         <h1 className="mt-4 text-xl font-extrabold text-slate-900">
-          Wargipay kini jadi aplikasi mobile
+          Wargipay Native Flutter
         </h1>
         <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
-          Halaman web member sudah dinonaktifkan. Unduh aplikasi Android di bawah ini, lalu
-          login dengan nomor WhatsApp dan password yang sama.
+          Gunakan aplikasi Android native untuk pengalaman PPOB yang lebih cepat. Login
+          memakai nomor WhatsApp/email dan password yang sama dengan backend Wargipay.
         </p>
 
         <a
@@ -24,7 +24,7 @@ export default function DownloadPage() {
           download
           className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-blue-700 text-sm font-extrabold text-white transition hover:bg-blue-800"
         >
-          ⬇ Unduh APK Android (22 MB)
+          ⬇ Unduh APK Android (59 MB)
         </a>
 
         <div className="mt-5 rounded-2xl bg-slate-50 p-4 text-left">
@@ -32,7 +32,7 @@ export default function DownloadPage() {
           <ol className="mt-2 list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-slate-500">
             <li>Unduh APK dari perangkat Android (atau kirim file APK ke HP).</li>
             <li>Buka file APK → izinkan &quot;install dari sumber tidak dikenal&quot; bila diminta.</li>
-            <li>Buka aplikasi → menu Akun → pastikan alamat server benar.</li>
+            <li>Buka aplikasi dan login dengan akun Wargipay.</li>
             <li>Login dengan nomor WhatsApp &amp; password Anda.</li>
           </ol>
         </div>

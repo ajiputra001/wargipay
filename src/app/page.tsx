@@ -4,7 +4,6 @@ import {
   BadgeCheck,
   Check,
   Clock3,
-  Download,
   Gamepad2,
   LockKeyhole,
   ReceiptText,
@@ -292,7 +291,7 @@ export default async function LandingPage() {
                   webhook idempoten, dan admin audit trail.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-2">
-                  {["VIP Reseller H2H", "Digiflazz H2H", "Tripay", "WhatsApp Webhook", "PWA", "Thermal 58mm"].map((tag) => (
+                  {["VIP Reseller H2H", "Digiflazz H2H", "Tripay", "WhatsApp Webhook", "Native Flutter", "Thermal 58mm"].map((tag) => (
                     <span key={tag} className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[9.5px] font-semibold text-slate-300">
                       {tag}
                     </span>
@@ -370,7 +369,7 @@ export default async function LandingPage() {
                   <span className="flex items-center gap-1"><Check className="h-3 w-3 text-sky-200" /> Dashboard admin</span>
                 </div>
               </div>
-              <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
+                <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
                 <Link
                   href={session ? dashboardHref : "/register"}
                   className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-5 text-[12px] font-bold text-blue-700 shadow-sm transition hover:bg-blue-50"
@@ -378,7 +377,7 @@ export default async function LandingPage() {
                   {session ? "Buka aplikasi" : "Daftar jadi agen"} <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <div className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-5 text-[11px] font-semibold text-white">
-                  <Download className="h-3.5 w-3.5" /> Install PWA
+                  <ShieldCheck className="h-3.5 w-3.5" /> Aplikasi native Flutter tersedia
                 </div>
               </div>
             </div>

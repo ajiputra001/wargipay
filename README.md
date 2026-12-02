@@ -1,6 +1,6 @@
 # Wargipay
 
-Aplikasi web responsif (Mobile-First / PWA) untuk penjualan pulsa, paket data, token listrik PLN, top-up e-wallet, voucher game, pembayaran tagihan PPOB pascabayar, dan manajemen user/agen — lengkap dengan admin panel operasional.
+Aplikasi PPOB dengan web responsif untuk operasional dan **aplikasi Android native Flutter** untuk pengguna mobile. Mendukung penjualan pulsa, paket data, token listrik PLN, top-up e-wallet, voucher game, pembayaran tagihan PPOB pascabayar, dan manajemen user/agen — lengkap dengan admin panel operasional. Web tidak memakai PWA/service worker.
 
 **Mode produksi:** tidak ada akun demo, tidak ada transaksi simulasi, dan tidak ada provider palsu. Pembelian dan deposit otomatis hanya berjalan jika kredensial Digiflazz/Tripay sudah diisi dengan benar.
 
@@ -123,7 +123,7 @@ Aset logo dibangun dari satu sumber: `LOGO AJIPUTRA/wp.png` (mark WP). Skrip
 | `public/logo-mark-white.png` | mark untuk latar biru/gelap (landing) |
 | `public/logo-wargipay.png` | lockup teks gelap (latar terang) |
 | `public/logo-wargipay-dark.png` | lockup teks putih (latar biru/gelap) |
-| `public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon.ico` | ikon web/PWA |
+| `public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon.ico` | ikon web/favicon |
 | `mobile/assets/brand/*` | aset di aplikasi Android |
 
 Ikon launcher Android dibuat oleh `flutter_launcher_icons` dari
@@ -131,7 +131,8 @@ Ikon launcher Android dibuat oleh `flutter_launcher_icons` dari
 (latar putih adaptif). Setelah mengganti logo: jalankan
 `python3 scripts/build-brand-assets.py`, lalu
 `cd mobile && dart run flutter_launcher_icons`, build ulang web + APK.
-Naikkan `CACHE` di `public/sw.js` agar ikon lama di browser pengguna terbuang.
+Versi web tidak memasang service worker. Browser yang pernah memakai versi PWA
+lama akan membersihkan registrasi/cache lama saat membuka web.
 
 ### Logo operator & brand layanan
 
@@ -205,43 +206,37 @@ Selain potong saldo, pengguna bisa membayar per transaksi lewat QRIS:
 - Aplikasi menampilkan layar pembayaran (QR, hitung mundur, cek status, batalkan) dan
   transaksi "Belum dibayar" bisa dilanjutkan dari Riwayat.
 
-### Sesi login (web vs aplikasi)
+### Sesi login (web vs aplikasi native)
 
 - **Web** memakai cookie `wgp_session` (httpOnly, 7 hari).
-- **Aplikasi mobile** memakai token Bearer: respons login/register menyertakan
+- **Aplikasi mobile native** memakai token Bearer: respons login/register menyertakan
   `sessionToken` (JWT 30 hari). Aplikasi menyimpannya di SharedPreferences dan
   mengirim `Authorization: Bearer …` di setiap request. Server menerima keduanya
-  (`getSession()` mengecek header dulu, lalu cookie), sehingga sesi tetap hidup
-  walau cookie jar perangkat gagal menulis berkas.
-- Saat pertama kali membuka versi baru, cookie lama (bila masih valid) disalin
-  otomatis menjadi token — pengguna tidak perlu login ulang karena update.
-- Logout menghapus token + cookie; respons 401 `UNAUTHORIZED` juga membuang token
-  agar tidak dipakai ulang.
+  (`getSession()` mengecek header dulu, lalu cookie).
+- Logout menghapus token; respons 401 `UNAUTHORIZED` juga menghapus token agar
+  tidak dipakai ulang.
 
-### Penandatanganan APK & pembaruan sekali klik
+### Penandatanganan APK native
 
 - APK rilis **wajib** ditandatangani kunci tetap (`mobile/android/app/wargipay-release.jks`
   + `mobile/android/key.properties`). Jangan hapus/regenerasi kunci ini: Android menolak
   update bila sidik jari sertifikat berubah (gejala: "App not installed", harus uninstall).
   Cadangan kunci ada di server `/opt/wargipay-keys/` (mode 600).
-- Rilis baru:
-  1. naikkan `version` di `mobile/pubspec.yaml` (mis. `1.3.1+11`),
-  2. `cd mobile && flutter build apk --release`,
-  3. `scripts/publish-apk.sh` — menghitung SHA-256 + ukuran, memperbarui
-     `public/app-version.json`, mengunggah APK & metadata, lalu memverifikasi endpoint.
-- Aplikasi memeriksa versi saat dibuka/kembali ke depan (maks tiap 30 menit), menampilkan
-  banner "Pembaruan tersedia" di beranda, mengunduh dengan progres, memverifikasi
-  SHA-256, lalu membuka installer Android. Data & sesi tetap karena APK dipasang menimpa.
-- `minVersionCode` di metadata dipakai untuk memaksa pembaruan (dialog tidak bisa ditutup).
+- Package ID tetap `id.wargipay.wargipay_app`; versi native saat ini `2.0.0+28`.
+- Rilis baru: naikkan `version` di `mobile/pubspec.yaml`, jalankan
+  `flutter analyze`, `flutter build apk --release`, lalu gunakan
+  `scripts/publish-apk.sh` untuk memperbarui metadata dan mengunggah APK.
+- APK release harus memakai kunci tetap agar dapat menggantikan instalasi release
+  sebelumnya. APK debug lama tidak dapat di-upgrade dengan kunci release; hapus
+  instalasi debug sekali jika diperlukan.
 
 ### Banner promo & broadcast in-app
 
 - **Banner** (`/admin/banners`): unggah gambar (PNG/JPG/WEBP/GIF, maks 5 MB), isi judul,
   label, tautan, urutan, dan jadwal tayang. Banner aktif tampil di carousel beranda app.
 - **Broadcast** (`/admin/broadcasts`): tulis judul + isi (maks 600 karakter), pilih audiens
-  (semua / member / agen / VIP), lalu kirim. Aplikasi menarik broadcast saat dibuka atau
-  di-refresh, memunculkan notifikasi lokal sekali, dan menyimpannya di kotak masuk.
-  Tidak memerlukan Firebase/FCM.
+  (semua / member / agen / VIP), lalu kirim. Aplikasi native menarik broadcast saat dibuka
+  atau di-refresh dan menampilkannya sebagai informasi di beranda.
 - **Katalog streaming**: kategori `streaming` diisi dari VIP Reseller. Jalankan
   `POST /api/admin/products/sync?provider=vipayment&scope=split` (atau tombol sinkron di
   halaman Produk). Brand yang mengandung nama layanan streaming (Netflix, Spotify, Vidio,
@@ -477,9 +472,11 @@ Logo yang dipakai saat ini tersimpan di:
 
 - `public/logo-wargipay.png` — logo lengkap (transparan) untuk background terang.
 - `public/logo-mark.png` — mark W untuk background gelap, struk, dan favicon.
-- `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png`, `public/favicon.ico` — ikon PWA/favicon.
+- `public/icon-192.png`, `public/icon-512.png`, `public/apple-touch-icon.png`, `public/favicon.ico` — ikon web/favicon.
 
-Logo diterapkan di landing page, login/register, dashboard member, sidebar admin, struk, favicon, dan manifest PWA. Untuk mengganti logo, timpa file di atas lalu jalankan ulang build.
+Logo diterapkan di landing page, login/register, dashboard member, sidebar admin,
+struk, favicon, dan aplikasi native. Untuk mengganti logo, timpa file di atas
+lalu jalankan ulang build web + APK.
 
 ---
 

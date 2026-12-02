@@ -26,7 +26,8 @@ function currentVersion(): VersionMeta {
 }
 
 /**
- * Cek versi aplikasi mobile (publik, dipakai fitur auto-update).
+ * Metadata rilis aplikasi Android native (publik untuk halaman distribusi dan
+ * kanal rilis; aplikasi tidak memasang APK secara otomatis).
  */
 export const GET = withApi(async () => {
   const origin = process.env.NEXT_PUBLIC_APP_URL ?? "";

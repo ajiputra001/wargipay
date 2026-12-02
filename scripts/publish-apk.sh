@@ -13,6 +13,7 @@ META="$ROOT/public/app-version.json"
 KEY="${SSH_KEY:-$HOME/.ssh/wargipay_vps}"
 HOST="${VPS_HOST:-root@43.156.231.4}"
 BASE="${APP_BASE:-https://wargipay.ajiputra.my.id}"
+VPS_APP_DIR="${VPS_APP_DIR:-/root/wargipay}"
 
 [ -f "$APK" ] || { echo "APK tidak ditemukan: $APK"; exit 1; }
 
@@ -40,10 +41,10 @@ open(path, "a").write("\n")
 print("metadata diperbarui:", path)
 PY
 
-scp -q -i "$KEY" "$APK" "$HOST:/opt/wargipay/public/wargipay.apk.new"
-scp -q -i "$KEY" "$META" "$HOST:/opt/wargipay/public/app-version.json"
+scp -q -i "$KEY" "$APK" "$HOST:$VPS_APP_DIR/public/wargipay.apk.new"
+scp -q -i "$KEY" "$META" "$HOST:$VPS_APP_DIR/public/app-version.json"
 
-ssh -i "$KEY" "$HOST" 'cd /opt/wargipay/public && chmod 644 wargipay.apk.new && mv -f wargipay.apk.new wargipay.apk'
+ssh -i "$KEY" "$HOST" "cd '$VPS_APP_DIR/public' && chmod 644 wargipay.apk.new && mv -f wargipay.apk.new wargipay.apk"
 
 echo "── verifikasi ──"
 curl -fsS "$BASE/api/app/version" | python3 -c "

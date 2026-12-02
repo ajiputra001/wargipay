@@ -153,7 +153,7 @@ Produk baru dari Digiflazz / VIP Reseller masuk otomatis lewat cron:
   atau `?token=`). Tanpa token → 401. Ada lock file `var/sync.lock` agar tidak tumpang tindih.
 - Server menjalankan systemd timer **tiap 30 menit**:
   `wargipay-sync.timer` → `wargipay-sync.service` (curl ke localhost, membaca `CRON_SECRET`
-  dari `/opt/wargipay/.env`).
+  dari `/root/wargipay/.env`).
 - Cakupan default: Digiflazz prepaid + VIP Reseller (game/streaming). Pascabayar manual:
   `?pasca=1`.
 - Cek status: `systemctl list-timers wargipay-sync.timer` dan

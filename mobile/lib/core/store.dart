@@ -84,25 +84,33 @@ class AppController extends ChangeNotifier {
       notifyListeners();
     }
     try {
-      final results = await Future.wait<dynamic>([
+      // Konten inti tidak boleh gagal hanya karena banner/pengumuman sedang
+      // tidak tersedia. Ini membuat home tetap usable saat media promo error.
+      final core = await Future.wait<dynamic>([
         api.me(),
         api.wallet(),
         api.categories(),
-        api.banners(),
-        api.broadcasts(),
         api.transactions(),
         api.appConfig(),
       ]);
-      final account = results[0] as UserModel?;
+      final account = core[0] as UserModel?;
       if (account != null) user = account;
-      final wallet = results[1] as JsonMap;
+      final wallet = core[1] as JsonMap;
       balance = jsonInt(wallet['balance']);
-      categories = results[2] as List<CategoryModel>;
-      banners = results[3] as List<BannerModel>;
-      broadcasts = results[4] as List<JsonMap>;
-      final transactionData = results[5] as JsonMap;
+      categories = core[2] as List<CategoryModel>;
+      final transactionData = core[3] as JsonMap;
       recentTransactions = _transactionList(transactionData['items']);
-      config = results[6] as JsonMap;
+      config = core[4] as JsonMap;
+      try {
+        banners = await api.banners();
+      } catch (_) {
+        banners = const [];
+      }
+      try {
+        broadcasts = await api.broadcasts();
+      } catch (_) {
+        broadcasts = const [];
+      }
       startupError = null;
     } on ApiException catch (error) {
       if (error.status == 401) return;

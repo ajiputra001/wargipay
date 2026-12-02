@@ -33,8 +33,12 @@ class HomePage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(18, 20, 18, 30),
             sliver: SliverList(delegate: SliverChildListDelegate([
               _quickActions(context, app),
-              const SizedBox(height: 24),
-              SectionTitle('Layanan favorit', action: 'Lihat semua', onAction: () => onNavigate(1)),
+              const SizedBox(height: 22),
+              if (app.banners.isNotEmpty) ...[
+                PromoCarousel(banners: app.banners),
+                const SizedBox(height: 25),
+              ],
+              SectionTitle('Layanan pilihan', action: 'Lihat semua', onAction: () => onNavigate(1)),
               const SizedBox(height: 12),
               _categories(context, app),
               const SizedBox(height: 24),
@@ -88,28 +92,37 @@ class HomePage extends StatelessWidget {
         ),
       );
 
-  Widget _quickActions(BuildContext context, AppController app) => Row(children: [
-        Expanded(child: _quickAction(context, Icons.smartphone_rounded, 'Pulsa', const Color(0xFFEFF6FF), () => _openCategory(context, app, 'pulsa'))),
-        const SizedBox(width: 10),
-        Expanded(child: _quickAction(context, Icons.wifi_rounded, 'Data', const Color(0xFFECFEFF), () => _openCategory(context, app, 'paket-data'))),
-        const SizedBox(width: 10),
-        Expanded(child: _quickAction(context, Icons.bolt_rounded, 'Token', const Color(0xFFFFFBEB), () => _openCategory(context, app, 'pln'))),
-        const SizedBox(width: 10),
-        Expanded(child: _quickAction(context, Icons.receipt_long_rounded, 'Tagihan', const Color(0xFFECFDF5), () => _openCategory(context, app, 'pascabayar'))),
-      ]);
+  Widget _quickActions(BuildContext context, AppController app) => SizedBox(
+        height: 88,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          children: [
+            _quickAction(context, Icons.smartphone_rounded, 'Pulsa', const Color(0xFFEFF6FF), () => _openCategory(context, app, 'pulsa')),
+            _quickAction(context, Icons.wifi_rounded, 'Paket data', const Color(0xFFECFEFF), () => _openCategory(context, app, 'paket-data')),
+            _quickAction(context, Icons.bolt_rounded, 'Token PLN', const Color(0xFFFFFBEB), () => _openCategory(context, app, 'pln')),
+            _quickAction(context, Icons.account_balance_wallet_rounded, 'E-Wallet', const Color(0xFFF5F3FF), () => _openCategory(context, app, 'ewallet')),
+            _quickAction(context, Icons.sports_esports_rounded, 'Game', const Color(0xFFFDF2F8), () => _openCategory(context, app, 'game')),
+            _quickAction(context, Icons.receipt_long_rounded, 'Tagihan', const Color(0xFFECFDF5), () => _openCategory(context, app, 'pascabayar')),
+          ],
+        ),
+      );
 
   Widget _quickAction(BuildContext context, IconData icon, String label, Color color, VoidCallback onTap) => InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
-        child: Column(children: [
-          Container(width: 54, height: 54, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(18)), child: Icon(icon, color: brandBlue, size: 25)),
+        child: Container(
+          width: 82,
+          margin: const EdgeInsets.only(right: 11),
+          child: Column(children: [
+          Container(width: 54, height: 54, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x100F172A), blurRadius: 8, offset: Offset(0, 3))]), child: Icon(icon, color: brandBlue, size: 25)),
           const SizedBox(height: 7),
-          Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-        ]),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800)),
+        ])),
       );
 
   Widget _categories(BuildContext context, AppController app) {
-    final categories = app.categories.take(6).toList();
+    final categories = app.categories.take(8).toList();
     if (categories.isEmpty) return const EmptyState(title: 'Layanan belum tersedia', subtitle: 'Tarik layar ke bawah untuk memuat ulang katalog.');
     return GridView.builder(
       shrinkWrap: true,

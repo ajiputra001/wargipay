@@ -38,7 +38,10 @@ class UserModel {
     required this.balance,
   });
 
-  factory UserModel.fromJson(JsonMap json) => UserModel(
+  factory UserModel.fromJson(JsonMap json) {
+    final rawWallet = json['wallet'];
+    final wallet = rawWallet is Map ? Map<String, dynamic>.from(rawWallet) : <String, dynamic>{};
+    return UserModel(
         id: jsonString(json['id']),
         name: jsonString(json['name'], 'Pengguna'),
         phone: jsonString(json['phone']),
@@ -46,8 +49,9 @@ class UserModel {
         role: jsonString(json['role'], 'MEMBER'),
         status: jsonString(json['status'], 'ACTIVE'),
         pinSet: jsonBool(json['pinSet']),
-        balance: jsonInt((json['wallet'] as JsonMap?)?['balance'] ?? json['balance']),
+        balance: jsonInt(wallet['balance'] ?? json['balance']),
       );
+  }
 
   bool get isAdmin => role == 'ADMIN' || role == 'SUPERADMIN';
   String get firstName => name.split(RegExp(r'\s+')).first;
@@ -338,16 +342,20 @@ class DepositModel {
 }
 
 class BannerModel {
+  final String id;
   final String title;
-  final String body;
+  final String subtitle;
+  final String badge;
   final String imageUrl;
   final String linkUrl;
 
-  const BannerModel({required this.title, required this.body, required this.imageUrl, required this.linkUrl});
+  const BannerModel({required this.id, required this.title, required this.subtitle, required this.badge, required this.imageUrl, required this.linkUrl});
 
   factory BannerModel.fromJson(JsonMap json) => BannerModel(
+        id: jsonString(json['id']),
         title: jsonString(json['title']),
-        body: jsonString(json['body']),
+        subtitle: jsonString(json['subtitle']),
+        badge: jsonString(json['badge']),
         imageUrl: jsonString(json['imageUrl']),
         linkUrl: jsonString(json['linkUrl']),
       );

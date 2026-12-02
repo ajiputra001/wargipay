@@ -24,6 +24,8 @@ class CheckoutSheet extends StatefulWidget {
 
 class _CheckoutSheetState extends State<CheckoutSheet> {
   final pin = TextEditingController();
+  final zone = TextEditingController();
+  final idempotencyKey = const Uuid().v4();
   bool obscure = true;
   bool loading = false;
   bool qris = false;
@@ -34,6 +36,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
   @override
   void dispose() {
     pin.dispose();
+    zone.dispose();
     super.dispose();
   }
 
@@ -41,6 +44,10 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
     final app = context.read<AppController>();
     if (!RegExp(r'^\d{6}$').hasMatch(pin.text)) {
       setState(() => error = 'PIN transaksi harus 6 digit.');
+      return;
+    }
+    if (widget.product.requiresZone && zone.text.trim().isEmpty) {
+      setState(() => error = 'Zone ID wajib diisi untuk produk ini.');
       return;
     }
     if (!qris && app.balance < amount) {
@@ -56,8 +63,9 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
         productId: widget.product.id,
         customerNo: widget.customerNo,
         pin: pin.text,
+        zoneId: zone.text.trim().isEmpty ? null : zone.text.trim(),
         inquiryToken: widget.inquiryToken,
-        idempotencyKey: const Uuid().v4(),
+        idempotencyKey: idempotencyKey,
         qris: qris,
       );
       if (mounted) Navigator.of(context).pop(transaction);
@@ -84,15 +92,20 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
           const SizedBox(height: 5),
           const Text('Periksa detail sebelum memasukkan PIN.', style: TextStyle(color: inkMuted, fontSize: 13)),
           const SizedBox(height: 18),
-          AppCard(child: Column(children: [
+           AppCard(child: Column(children: [
             _line('Produk', widget.product.name),
-            _line('Tujuan', widget.customerNo),
-            if (widget.customerName != null) _line('Nama pelanggan', widget.customerName!),
+             _line('Tujuan', widget.customerNo),
+             if (widget.customerName != null) _line('Nama pelanggan', widget.customerName!),
+             if (widget.product.requiresZone) _line('Zone ID', zone.text.trim().isEmpty ? 'Wajib diisi' : zone.text.trim()),
             const Divider(height: 24),
             _line('Total bayar', formatIDR(amount), strong: true),
           ])),
-          const SizedBox(height: 15),
-          const Text('Metode pembayaran', style: TextStyle(fontWeight: FontWeight.w800)),
+           const SizedBox(height: 15),
+           if (widget.product.requiresZone) ...[
+             TextField(controller: zone, keyboardType: TextInputType.number, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Zone ID', hintText: 'Contoh: 2145', prefixIcon: Icon(Icons.location_on_outlined))),
+             const SizedBox(height: 14),
+           ],
+           const Text('Metode pembayaran', style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           Row(children: [
             Expanded(child: _method('Saldo', Icons.account_balance_wallet_outlined, !qris, () => setState(() => qris = false), app.balance >= amount ? formatIDR(app.balance) : 'Saldo kurang')),

@@ -1,5 +1,9 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../core/api.dart';
 import '../core/format.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
@@ -138,7 +142,7 @@ class ProductTile extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(14)),
-                child: Center(child: Text(product.operator.length > 3 ? product.operator.substring(0, 3) : product.operator, style: const TextStyle(color: brandBlue, fontSize: 11, fontWeight: FontWeight.w900))),
+                child: _operatorMark(product.operator),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -161,6 +165,110 @@ class ProductTile extends StatelessWidget {
           ),
         ),
       );
+}
+
+class PromoCarousel extends StatefulWidget {
+  final List<BannerModel> banners;
+
+  const PromoCarousel({super.key, required this.banners});
+
+  @override
+  State<PromoCarousel> createState() => _PromoCarouselState();
+}
+
+class _PromoCarouselState extends State<PromoCarousel> {
+  late final PageController controller;
+  Timer? autoplay;
+  int index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = PageController(viewportFraction: .92);
+    if (widget.banners.length > 1) {
+      autoplay = Timer.periodic(const Duration(seconds: 5), (_) {
+        if (!mounted || !controller.hasClients || widget.banners.isEmpty) return;
+        final next = (index + 1) % widget.banners.length;
+        controller.animateToPage(next, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    autoplay?.cancel();
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.banners.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Padding(
+        padding: EdgeInsets.only(left: 2, bottom: 11),
+        child: Text('Promo khusus untukmu', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: brandNavy)),
+      ),
+      SizedBox(
+        height: 178,
+        child: PageView.builder(
+          controller: controller,
+          itemCount: widget.banners.length,
+          onPageChanged: (value) => setState(() => index = value),
+          itemBuilder: (context, itemIndex) => Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: _bannerCard(context, widget.banners[itemIndex]),
+          ),
+        ),
+      ),
+      if (widget.banners.length > 1) ...[
+        const SizedBox(height: 9),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(widget.banners.length, (dot) => AnimatedContainer(duration: const Duration(milliseconds: 200), margin: const EdgeInsets.symmetric(horizontal: 3), width: dot == index ? 20 : 6, height: 6, decoration: BoxDecoration(color: dot == index ? brandBlue : const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(99))))),
+      ],
+    ]);
+  }
+
+  Widget _bannerCard(BuildContext context, BannerModel banner) {
+    final image = banner.imageUrl.trim().isEmpty ? null : Api.instance.resolveUrl(banner.imageUrl);
+    return InkWell(
+      onTap: banner.linkUrl.trim().isEmpty ? null : () => _openLink(context, banner.linkUrl),
+      borderRadius: BorderRadius.circular(24),
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF102A72), Color(0xFF2563EB), Color(0xFF06B6D4)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [BoxShadow(color: Color(0x221D4ED8), blurRadius: 18, offset: Offset(0, 8))],
+        ),
+        child: Stack(children: [
+          Positioned(right: -32, top: -38, child: Container(width: 150, height: 150, decoration: BoxDecoration(color: Colors.white.withOpacity(.12), shape: BoxShape.circle))),
+          Positioned(right: 30, bottom: -58, child: Container(width: 130, height: 130, decoration: BoxDecoration(color: Colors.cyanAccent.withOpacity(.10), shape: BoxShape.circle))),
+          if (image != null) Positioned(right: 0, top: 0, bottom: 0, width: 150, child: ClipRRect(borderRadius: const BorderRadius.horizontal(right: Radius.circular(24)), child: Image.network(image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()))),
+          Padding(padding: const EdgeInsets.fromLTRB(18, 17, 140, 15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (banner.badge.isNotEmpty) Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: Colors.white.withOpacity(.18), borderRadius: BorderRadius.circular(99)), child: Text(banner.badge, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800))),
+            const SizedBox(height: 9),
+            Text(banner.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, height: 1.08, fontWeight: FontWeight.w900)),
+            if (banner.subtitle.isNotEmpty) ...[const SizedBox(height: 6), Text(banner.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11.5, height: 1.3))],
+            if (banner.linkUrl.isNotEmpty) ...[const SizedBox(height: 10), const Row(children: [Text('Lihat promo', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)), SizedBox(width: 4), Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 15)])],
+          ])),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _openLink(BuildContext context, String value) async {
+    final raw = value.trim();
+    final url = raw.startsWith('/') ? Uri.parse(Api.instance.resolveUrl(raw)) : Uri.tryParse(raw);
+    if (url == null || (url.scheme != 'https' && url.scheme != 'http')) return;
+    await launchUrl(url, mode: LaunchMode.externalApplication);
+  }
+}
+
+Widget _operatorMark(String operator) {
+  final asset = operator.toLowerCase();
+  return Image.asset('assets/brand/providers/$asset.png', fit: BoxFit.contain, errorBuilder: (_, __, ___) {
+    final short = operator.length > 3 ? operator.substring(0, 3) : operator;
+    return Center(child: Text(short, style: const TextStyle(color: brandBlue, fontSize: 11, fontWeight: FontWeight.w900)));
+  });
 }
 
 IconData categoryIcon(String slug) => switch (slug) {

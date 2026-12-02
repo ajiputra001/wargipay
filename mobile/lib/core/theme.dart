@@ -44,9 +44,25 @@ ThemeData buildAppTheme() {
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
-      elevation: 0,
+      elevation: 1,
+      shadowColor: const Color(0x160F172A),
+      surfaceTintColor: Colors.white,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: brandBlue,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w800),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      side: const BorderSide(color: Color(0xFFE2E8F0)),
+      selectedColor: const Color(0xFFDCE8FF),
+      labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: brandNavy),
     ),
     navigationBarTheme: NavigationBarThemeData(
       height: 72,

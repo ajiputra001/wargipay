@@ -27,20 +27,29 @@ class _ProductsPageState extends State<ProductsPage> {
   final search = TextEditingController();
   List<ProviderModel> providers = const [];
   List<JsonMap> brands = const [];
+  List<JsonMap> families = const [];
   List<ProductModel> products = const [];
+  JsonMap? plnInquiry;
   String? selectedOperator;
   String selectedBrand = '';
   String selectedFamily = '';
   bool loading = true;
   bool loadingProducts = false;
+  bool checkingInquiry = false;
   String? error;
   Timer? _searchDebounce;
 
   bool get isPhone => const {'pulsa', 'paket-data', 'masa-aktif'}.contains(widget.category.slug);
   bool get isEwallet => widget.category.slug == 'ewallet';
+  bool get isPln => widget.category.slug == 'pln';
   bool get isBranded => const {'game', 'streaming', 'apps'}.contains(widget.category.slug);
-  bool get hasTarget => isPhone || isEwallet ? isValidPhone(target.text) : target.text.trim().length >= 3;
-  bool get ready => hasTarget && (!isPhone || selectedOperator != null) && (!isBranded || selectedBrand.isNotEmpty || brands.isEmpty);
+  bool get needsProvider => isPhone || isEwallet;
+  bool get hasTarget => isPhone || isEwallet
+      ? isValidPhone(target.text)
+      : isPln
+          ? RegExp(r'^\d{11,12}$').hasMatch(target.text.replaceAll(RegExp(r'\D'), ''))
+          : target.text.trim().length >= 3;
+  bool get ready => hasTarget && (!needsProvider || selectedOperator != null) && (!isBranded || selectedBrand.isNotEmpty || brands.isEmpty) && (!isPln || plnInquiry != null);
 
   @override
   void initState() {
@@ -75,6 +84,7 @@ class _ProductsPageState extends State<ProductsPage> {
       final detected = detectOperator(target.text);
       if (detected != null && providers.any((item) => item.operator == detected.id)) {
         setState(() => selectedOperator = detected.id);
+        await _loadFamilies();
       }
     } on ApiException catch (exception) {
       if (mounted) setState(() {
@@ -91,8 +101,19 @@ class _ProductsPageState extends State<ProductsPage> {
 
   void _targetChanged() {
     final detected = detectOperator(target.text);
-    if (isPhone && detected != null && providers.any((item) => item.operator == detected.id) && selectedOperator != detected.id) {
-      setState(() => selectedOperator = detected.id);
+    if (isPhone) {
+      final next = detected != null && providers.any((item) => item.operator == detected.id) ? detected.id : null;
+      if (selectedOperator != next) {
+        setState(() {
+          selectedOperator = next;
+          selectedFamily = '';
+          families = const [];
+        });
+        if (next != null) _loadFamilies();
+      }
+    }
+    if (isPln && plnInquiry != null) {
+      setState(() => plnInquiry = null);
     }
     if (!ready && products.isNotEmpty) setState(() => products = const []);
   }
@@ -129,6 +150,38 @@ class _ProductsPageState extends State<ProductsPage> {
     }
   }
 
+  Future<void> _loadFamilies() async {
+    if (widget.category.slug != 'paket-data' || selectedOperator == null) return;
+    try {
+      final rows = await Api.instance.families(widget.category.slug, operator: selectedOperator);
+      if (mounted) setState(() => families = rows.where((row) => jsonString(row['family']).isNotEmpty).toList());
+    } catch (_) {
+      if (mounted) setState(() => families = const []);
+    }
+  }
+
+  Future<void> _checkPln() async {
+    if (!hasTarget || checkingInquiry) return;
+    setState(() {
+      checkingInquiry = true;
+      error = null;
+      plnInquiry = null;
+    });
+    try {
+      final result = await Api.instance.inquiryPln(target.text.replaceAll(RegExp(r'\D'), ''));
+      if (mounted) {
+        setState(() => plnInquiry = result);
+        await _loadProducts();
+      }
+    } on ApiException catch (exception) {
+      if (mounted) setState(() => error = exception.message);
+    } catch (_) {
+      if (mounted) setState(() => error = 'Gagal mengecek ID pelanggan PLN.');
+    } finally {
+      if (mounted) setState(() => checkingInquiry = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(widget.category.name)),
@@ -152,6 +205,7 @@ class _ProductsPageState extends State<ProductsPage> {
               else ...[
                 if (providers.isNotEmpty) _providerSection(),
                 if (isBranded && brands.isNotEmpty) _brandSection(),
+                if (families.length > 1) _familySection(),
                 const SizedBox(height: 18),
                 SectionTitle('Pilih produk'),
                 const SizedBox(height: 10),
@@ -177,15 +231,25 @@ class _ProductsPageState extends State<ProductsPage> {
           const SizedBox(height: 5),
           const Text('Pastikan nomor atau ID tujuan sudah benar.', style: TextStyle(color: inkMuted, fontSize: 12)),
           const SizedBox(height: 14),
-          TextField(
-            controller: target,
-            keyboardType: isPhone || isEwallet ? TextInputType.phone : TextInputType.text,
-            inputFormatters: isPhone || isEwallet ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s-]'))] : null,
-            decoration: InputDecoration(labelText: isPhone || isEwallet ? 'Nomor HP tujuan' : 'ID / akun tujuan', hintText: isPhone || isEwallet ? '08xxxxxxxxxx' : 'Masukkan ID tujuan', prefixIcon: Icon(isPhone || isEwallet ? Icons.phone_android_rounded : Icons.badge_outlined)),
-          ),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: TextField(
+              controller: target,
+              keyboardType: isPhone || isEwallet || isPln ? TextInputType.phone : TextInputType.text,
+              inputFormatters: isPhone || isEwallet || isPln ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s-]'))] : null,
+              decoration: InputDecoration(labelText: isPhone || isEwallet ? 'Nomor HP tujuan' : isPln ? 'ID pelanggan PLN' : 'ID / akun tujuan', hintText: isPhone || isEwallet ? '08xxxxxxxxxx' : isPln ? '11–12 digit' : 'Masukkan ID tujuan', prefixIcon: Icon(isPhone || isEwallet ? Icons.phone_android_rounded : isPln ? Icons.bolt_rounded : Icons.badge_outlined)),
+            )),
+            if (isPln) ...[
+              const SizedBox(width: 8),
+              SizedBox(height: 56, child: FilledButton(onPressed: hasTarget && !checkingInquiry ? _checkPln : null, child: checkingInquiry ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Cek ID'))),
+            ],
+          ]),
           if (isPhone && target.text.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(detectOperator(target.text) == null ? 'Operator belum dikenali. Pilih operator di bawah.' : '${operatorLabel(detectOperator(target.text)!.id)} terdeteksi dari nomor tujuan.', style: TextStyle(color: detectOperator(target.text) == null ? const Color(0xFFB45309) : const Color(0xFF047857), fontSize: 12, fontWeight: FontWeight.w700)),
+          ],
+          if (isPln && plnInquiry != null) ...[
+            const SizedBox(height: 10),
+            Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(15)), child: Row(children: [const Icon(Icons.verified_rounded, color: Color(0xFF047857)), const SizedBox(width: 9), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(jsonString(plnInquiry?['customerName'], 'Pelanggan PLN'), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF065F46))), const SizedBox(height: 3), Text([jsonString(plnInquiry?['tariff']), jsonString(plnInquiry?['power']), jsonString(plnInquiry?['segment'])].where((value) => value.isNotEmpty).join(' · '), style: const TextStyle(color: Color(0xFF047857), fontSize: 11))]))])),
           ],
         ]),
       );
@@ -195,7 +259,7 @@ class _ProductsPageState extends State<ProductsPage> {
         const SizedBox(height: 9),
         Wrap(spacing: 8, runSpacing: 8, children: providers.map((provider) {
           final active = selectedOperator == provider.operator;
-          return ChoiceChip(label: Text(operatorLabel(provider.operator)), selected: active, onSelected: (_) { setState(() => selectedOperator = provider.operator); _loadProducts(); });
+          return ChoiceChip(label: Text(operatorLabel(provider.operator)), selected: active, onSelected: (_) async { setState(() { selectedOperator = provider.operator; selectedFamily = ''; }); await _loadFamilies(); if (ready) _loadProducts(); });
         }).toList()),
       ]);
 
@@ -213,12 +277,27 @@ class _ProductsPageState extends State<ProductsPage> {
         ]),
       );
 
+  Widget _familySection() => Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: DropdownButtonFormField<String>(
+          initialValue: selectedFamily.isEmpty ? null : selectedFamily,
+          decoration: const InputDecoration(labelText: 'Jenis paket', prefixIcon: Icon(Icons.tune_rounded)),
+          items: [const DropdownMenuItem(value: '', child: Text('Semua paket')), ...families.map((item) { final value = jsonString(item['family']); return DropdownMenuItem(value: value, child: Text('$value (${jsonInt(item['inStock'])})')); })],
+          onChanged: (value) { setState(() => selectedFamily = value ?? ''); if (ready) _loadProducts(); },
+        ),
+      );
+
   Future<void> _showProduct(ProductModel product) async {
     final transaction = await showModalBottomSheet<TransactionModel>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => CheckoutSheet(product: product, customerNo: target.text.trim()),
+      builder: (_) => CheckoutSheet(
+        product: product,
+        customerNo: target.text.trim(),
+        inquiryToken: isPln ? jsonString(plnInquiry?['inquiryToken']) : null,
+        customerName: isPln ? jsonString(plnInquiry?['customerName']) : null,
+      ),
     );
     if (transaction != null && mounted) {
       context.read<AppController>().refreshBalance();

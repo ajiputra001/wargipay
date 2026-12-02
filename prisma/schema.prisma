@@ -1,0 +1,486 @@
+// ============================================================================
+// Wargipay — Prisma Schema
+// PostgreSQL · BigInt-free Rupiah-safe design using Decimal(18, 2)
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────────── Enums ───────────────────────────────────
+
+enum UserRole {
+  MEMBER
+  AGEN
+  VIP
+  ADMIN
+  SUPERADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  UNVERIFIED
+}
+
+enum WalletMutationType {
+  DEPOSIT
+  PURCHASE
+  REFUND
+  ADMIN_ADJUSTMENT
+}
+
+enum TransactionStatus {
+  AWAITING_PAYMENT
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+  EXPIRED
+}
+
+enum DepositStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  EXPIRED
+}
+
+enum DepositMethod {
+  QRIS
+  VA_BCA
+  VA_BRI
+  VA_BNI
+  VA_MANDIRI
+  MANUAL_BCA
+  MANUAL_BRI
+}
+
+enum PaymentProvider {
+  MANUAL
+  TRIPAY
+  AUTOGOPAY
+  MIDTRANS
+  XENDIT
+}
+
+enum ProductCategoryType {
+  PRABAYAR
+  PASCABAYAR
+}
+
+enum ProductType {
+  PULSA
+  DATA
+  MASA_AKTIF
+  PLN_TOKEN
+  E_WALLET
+  GAME
+  VOUCHER
+  PLN_PASCABAYAR
+  PDAM
+  BPJS
+  INTERNET
+  TV
+}
+
+enum ProductProvider {
+  DIGIFLAZZ
+  VIPAYMENT
+  MANUAL
+}
+
+enum Operator {
+  TELKOMSEL
+  INDOSAT
+  XL
+  AXIS
+  TRI
+  SMARTFREN
+  DANA
+  GOPAY
+  OVO
+  SHOPEEPAY
+  LINKAJA
+  PLN
+  PDAM
+  BPJS
+  INTERNET
+  GAME
+  OTHER
+}
+
+enum MarkupType {
+  FIXED
+  PERCENT
+}
+
+enum AdminAuditAction {
+  CREATE_BANNER
+  UPDATE_BANNER
+  DELETE_BANNER
+  SEND_BROADCAST
+  DELETE_BROADCAST
+  ADJUST_BALANCE
+  UPDATE_PROFILE
+  UPDATE_ROLE
+  SUSPEND_USER
+  ACTIVATE_USER
+  RESET_PIN
+  RESET_PASSWORD
+  UPDATE_PRODUCT
+  CREATE_PRODUCT
+  DELETE_PRODUCT
+  TOGGLE_PRODUCT
+  SYNC_PRODUCTS
+  APPROVE_DEPOSIT
+  REJECT_DEPOSIT
+  RETRY_TRANSACTION
+  REFUND_TRANSACTION
+  UPDATE_SETTINGS
+  TEST_PROVIDER
+  RECONCILE_TRANSACTIONS
+}
+
+enum ProviderName {
+  DIGIFLAZZ
+  VIPAYMENT
+  TRIPAY
+  MIDTRANS
+  XENDIT
+}
+
+enum ProviderLogDirection {
+  REQUEST
+  CALLBACK
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+// ───────────────────────────────── Models ──────────────────────────────────
+
+model User {
+  id             String        @id @default(cuid())
+  name           String
+  email          String?       @unique
+  phone          String        @unique
+  passwordHash   String
+  pinHash        String?
+  role           UserRole      @default(MEMBER)
+  status         AccountStatus @default(ACTIVE)
+  avatarUrl      String?
+  suspendedReason String?
+  pinAttempts    Int           @default(0)
+  pinLockedUntil DateTime?
+  lastLoginAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  wallet           Wallet?
+  transactions     Transaction[]
+  deposits         Deposit[]
+  mutations        WalletMutation[]
+  approvedDeposits Deposit[]          @relation("DepositApprovedBy")
+  auditActions     AdminAuditLog[]     @relation("AuditAdmin")
+  auditTargets     AdminAuditLog[]     @relation("AuditTarget")
+  notifications    NotificationLog[]
+
+  @@index([role])
+  @@index([status])
+  @@index([createdAt])
+  @@index([phone])
+  @@index([email])
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  balance   Decimal  @default(0) @db.Decimal(18, 2)
+  currency  String   @default("IDR")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mutations WalletMutation[]
+
+  @@index([balance])
+}
+
+model WalletMutation {
+  id            String             @id @default(cuid())
+  walletId      String
+  userId        String
+  type          WalletMutationType
+  amount        Decimal            @db.Decimal(18, 2)
+  balanceBefore Decimal            @db.Decimal(18, 2)
+  balanceAfter  Decimal            @db.Decimal(18, 2)
+  referenceType String?
+  referenceId   String?
+  description   String
+  metadata      Json?
+  createdAt     DateTime           @default(now())
+
+  wallet        Wallet             @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([walletId, createdAt])
+  @@index([type])
+  @@index([referenceId])
+}
+
+model ProductCategory {
+  id          String              @id @default(cuid())
+  name        String
+  slug        String              @unique
+  type        ProductCategoryType @default(PRABAYAR)
+  description String?
+  icon        String?
+  accent      String?
+  sortOrder   Int                 @default(0)
+  isActive    Boolean             @default(true)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  products    Product[]
+
+  @@index([type, isActive])
+  @@index([sortOrder])
+}
+
+model Product {
+  id              String          @id @default(cuid())
+  categoryId      String
+  name            String
+  sku             String          @unique
+  providerSku     String?
+  brand           String?
+  family          String?
+  type            ProductType
+  operator        Operator        @default(OTHER)
+  provider        ProductProvider @default(DIGIFLAZZ)
+  costPrice       Decimal         @db.Decimal(18, 2)
+  adminFee        Decimal         @default(0) @db.Decimal(18, 2)
+  description     String?
+  validity        String?
+  icon            String?
+  isActive        Boolean         @default(true)
+  inStock         Boolean         @default(true)
+  requiresZone    Boolean         @default(false)
+  requiresInquiry Boolean         @default(false)
+  sortOrder       Int             @default(0)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  category        ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  markups         ProductMarkup[]
+  transactions    Transaction[]
+
+  @@index([categoryId, isActive])
+  @@index([type, operator, isActive])
+  @@index([sortOrder])
+  @@index([provider])
+  @@index([brand])
+  @@index([categoryId, operator, family])
+}
+
+model ProductMarkup {
+  id        String     @id @default(cuid())
+  productId String
+  role      UserRole
+  type      MarkupType @default(FIXED)
+  value     Decimal    @default(0) @db.Decimal(18, 2)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, role])
+  @@index([role])
+}
+
+model Deposit {
+  id           String          @id @default(cuid())
+  refId        String          @unique
+  userId       String
+  method       DepositMethod
+  provider     PaymentProvider @default(MANUAL)
+  amount       Decimal         @db.Decimal(18, 2)
+  uniqueCode   Int             @default(0)
+  totalAmount  Decimal         @db.Decimal(18, 2)
+  status       DepositStatus   @default(PENDING)
+  payUrl       String?
+  vaNumber     String?
+  qrString     String?
+  instructions String?
+  providerRef  String?
+  note         String?
+  expiresAt    DateTime
+  paidAt       DateTime?
+  approvedById String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  approvedBy   User?           @relation("DepositApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([method])
+  @@index([providerRef])
+  @@index([refId])
+}
+
+model Transaction {
+  id             String            @id @default(cuid())
+  refId          String            @unique
+  userId         String
+  productId      String?
+  productName    String
+  productType    ProductType
+  operator       Operator          @default(OTHER)
+  customerNo     String
+  customerName   String?
+  zoneId         String?
+  basePrice      Decimal           @db.Decimal(18, 2)
+  sellPrice      Decimal           @db.Decimal(18, 2)
+  adminFee       Decimal           @default(0) @db.Decimal(18, 2)
+  profit         Decimal           @default(0) @db.Decimal(18, 2)
+  status         TransactionStatus @default(PENDING)
+  sn             String?
+  provider        ProductProvider   @default(DIGIFLAZZ)
+  providerRef     String?
+  paymentProvider PaymentProvider?
+  paymentMethod   String?
+  paymentRef      String?
+  payUrl          String?
+  qrString        String?
+  vaNumber        String?
+  expiresAt       DateTime?
+  paidAt          DateTime?
+  failureReason   String?
+  inquiryData    Json?
+  receiptPrice   Decimal?          @db.Decimal(18, 2)
+  refunded       Boolean           @default(false)
+  idempotencyKey String?           @unique
+  completedAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product        Product?          @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([productType])
+  @@index([refId])
+  @@index([providerRef])
+  @@index([paymentRef])
+  @@index([status, expiresAt])
+  @@index([createdAt])
+}
+
+model ProviderLog {
+  id           String                @id @default(cuid())
+  provider     ProviderName
+  direction    ProviderLogDirection
+  endpoint     String
+  refId        String?
+  requestBody  Json?
+  responseBody Json?
+  statusCode   Int?
+  durationMs   Int?
+  error        String?
+  createdAt    DateTime              @default(now())
+
+  @@index([provider, createdAt])
+  @@index([refId])
+}
+
+model AdminAuditLog {
+  id           String           @id @default(cuid())
+  adminId      String
+  targetUserId String?
+  action       AdminAuditAction
+  oldValue     Json?
+  newValue     Json?
+  reason       String?
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime         @default(now())
+
+  admin        User             @relation("AuditAdmin", fields: [adminId], references: [id], onDelete: Cascade)
+  targetUser   User?            @relation("AuditTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+
+  @@index([adminId, createdAt])
+  @@index([targetUserId, createdAt])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model Banner {
+  id        String    @id @default(cuid())
+  title     String
+  subtitle  String?
+  badge     String?
+  imageUrl  String?
+  linkUrl   String?
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model Broadcast {
+  id          String    @id @default(cuid())
+  title       String
+  body        String
+  imageUrl    String?
+  linkUrl     String?
+  audience    String    @default("ALL")
+  isPublished Boolean   @default(false)
+  publishedAt DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([isPublished, publishedAt])
+}
+
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
+
+model NotificationLog {
+  id        String             @id @default(cuid())
+  userId    String?
+  phone     String
+  channel   String             @default("WHATSAPP")
+  template  String
+  message   String
+  status    NotificationStatus @default(PENDING)
+  response  String?
+  createdAt DateTime           @default(now())
+
+  user      User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status])
+}

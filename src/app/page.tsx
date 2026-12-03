@@ -4,6 +4,7 @@ import {
   BadgeCheck,
   Check,
   Clock3,
+  Download,
   Gamepad2,
   LockKeyhole,
   ReceiptText,
@@ -74,6 +75,14 @@ export default async function LandingPage() {
             <a href="#agen" className="transition hover:text-blue-600">Jadi Agen</a>
           </nav>
           <div className="flex items-center gap-2">
+            <Link
+              href="/download"
+              className="flex h-9 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 text-[11.5px] font-bold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Unduh APK</span>
+              <span className="sm:hidden">APK</span>
+            </Link>
             {session ? (
               <Link
                 href={dashboardHref}
@@ -129,6 +138,13 @@ export default async function LandingPage() {
                 >
                   {session ? "Buka Wargipay" : "Mulai Gratis Sekarang"}
                   <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/download"
+                  className="flex h-12 items-center gap-2 rounded-xl border border-blue-200 bg-white px-5 text-[13px] font-bold text-blue-700 shadow-sm transition hover:border-blue-400 hover:bg-blue-50"
+                >
+                  <Download className="h-4 w-4" />
+                  Unduh Aplikasi Android
                 </Link>
                 <a
                   href="#layanan"
@@ -376,9 +392,12 @@ export default async function LandingPage() {
                 >
                   {session ? "Buka aplikasi" : "Daftar jadi agen"} <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
-                <div className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-5 text-[11px] font-semibold text-white">
-                  <ShieldCheck className="h-3.5 w-3.5" /> Aplikasi native Flutter tersedia
-                </div>
+                <Link
+                  href="/download"
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-5 text-[11px] font-semibold text-white transition hover:bg-white/20"
+                >
+                  <Download className="h-3.5 w-3.5" /> Unduh APK Android
+                </Link>
               </div>
             </div>
           </div>
@@ -396,6 +415,9 @@ export default async function LandingPage() {
           <div className="flex flex-wrap items-center justify-center gap-5 text-[10px] font-medium text-slate-500">
             <Link href="/login" className="hover:text-blue-600">Masuk</Link>
             <Link href="/register" className="hover:text-blue-600">Daftar</Link>
+            <Link href="/download" className="flex items-center gap-1 hover:text-blue-600">
+              <Download className="h-3 w-3" /> Unduh APK
+            </Link>
             <span className="flex items-center gap-1"><ShieldCheck className="h-3 w-3 text-emerald-500" /> Aman & terenkripsi</span>
           </div>
         </div>

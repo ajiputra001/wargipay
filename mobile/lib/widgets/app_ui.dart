@@ -233,47 +233,56 @@ class _PromoCarouselState extends State<PromoCarousel> {
 
   Widget _bannerCard(BuildContext context, BannerModel banner) {
     final image = banner.imageUrl.trim().isEmpty ? null : Api.instance.resolveUrl(banner.imageUrl);
-    return InkWell(
-      onTap: banner.linkUrl.trim().isEmpty ? null : () => _openLink(context, banner.linkUrl),
-      borderRadius: BorderRadius.circular(24),
-      child: Ink(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFF102A72), Color(0xFF2563EB), Color(0xFF06B6D4)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final hasImage = image != null;
+        final imageWidth = hasImage ? constraints.maxWidth * 0.42 : 0.0;
+        return InkWell(
+          onTap: banner.linkUrl.trim().isEmpty ? null : () => _openLink(context, banner.linkUrl),
           borderRadius: BorderRadius.circular(24),
-          boxShadow: const [BoxShadow(color: Color(0x221D4ED8), blurRadius: 18, offset: Offset(0, 8))],
-        ),
-        child: Stack(children: [
-          Positioned(right: -32, top: -38, child: Container(width: 150, height: 150, decoration: BoxDecoration(color: Colors.white.withOpacity(.12), shape: BoxShape.circle))),
-          Positioned(right: 30, bottom: -58, child: Container(width: 130, height: 130, decoration: BoxDecoration(color: Colors.cyanAccent.withOpacity(.10), shape: BoxShape.circle))),
-          if (image != null)
-            Positioned(
-              right: 12,
-              top: 12,
-              bottom: 12,
-              width: 140,
-              child: Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: const [BoxShadow(color: Color(0x33102550), blurRadius: 12, offset: Offset(0, 4))],
-                ),
-                child: Image.network(
-                  image,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Icon(Icons.campaign_rounded, color: brandBlue, size: 40),
-                ),
-              ),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFF102A72), Color(0xFF2563EB), Color(0xFF06B6D4)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: const [BoxShadow(color: Color(0x221D4ED8), blurRadius: 18, offset: Offset(0, 8))],
             ),
-          Padding(padding: const EdgeInsets.fromLTRB(18, 17, 170, 15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (banner.badge.isNotEmpty) Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: Colors.white.withOpacity(.18), borderRadius: BorderRadius.circular(99)), child: Text(banner.badge, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800))),
-            const SizedBox(height: 9),
-            Text(banner.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, height: 1.08, fontWeight: FontWeight.w900)),
-            if (banner.subtitle.isNotEmpty) ...[const SizedBox(height: 6), Text(banner.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11.5, height: 1.3))],
-            if (banner.linkUrl.isNotEmpty) ...[const SizedBox(height: 10), const Row(children: [Text('Lihat promo', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)), SizedBox(width: 4), Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 15)])],
-          ])),
-        ]),
-      ),
+            child: Stack(children: [
+              Positioned(right: -32, top: -38, child: Container(width: 150, height: 150, decoration: BoxDecoration(color: Colors.white.withOpacity(.12), shape: BoxShape.circle))),
+              Positioned(right: 30, bottom: -58, child: Container(width: 130, height: 130, decoration: BoxDecoration(color: Colors.cyanAccent.withOpacity(.10), shape: BoxShape.circle))),
+              Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(17, 15, 10, 13),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                      if (banner.badge.isNotEmpty) Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: Colors.white.withOpacity(.18), borderRadius: BorderRadius.circular(99)), child: Text(banner.badge, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800))),
+                      if (banner.badge.isNotEmpty) const SizedBox(height: 8),
+                      Flexible(child: Text(banner.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 18, height: 1.1, fontWeight: FontWeight.w900))),
+                      if (banner.subtitle.isNotEmpty) ...[const SizedBox(height: 6), Text(banner.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.3))],
+                      if (banner.linkUrl.isNotEmpty) ...[const SizedBox(height: 9), const Row(children: [Text('Lihat promo', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)), SizedBox(width: 4), Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 15)])],
+                    ]),
+                  ),
+                ),
+                if (hasImage)
+                  Padding(
+                    padding: const EdgeInsets.all(11),
+                    child: Container(
+                      width: imageWidth,
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), boxShadow: const [BoxShadow(color: Color(0x33102550), blurRadius: 12, offset: Offset(0, 4))]),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(17),
+                        child: Image.network(
+                          image,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const Icon(Icons.campaign_rounded, color: brandBlue, size: 44),
+                        ),
+                      ),
+                    ),
+                  ),
+              ]),
+            ]),
+          ),
+        );
+      },
     );
   }
 

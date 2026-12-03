@@ -33,6 +33,7 @@ class _ProductsPageState extends State<ProductsPage> {
   String? selectedOperator;
   String selectedBrand = '';
   String selectedFamily = '';
+  bool only5G = false;
   bool loading = true;
   bool loadingProducts = false;
   bool checkingInquiry = false;
@@ -50,6 +51,10 @@ class _ProductsPageState extends State<ProductsPage> {
           ? RegExp(r'^\d{11,12}$').hasMatch(target.text.replaceAll(RegExp(r'\D'), ''))
           : target.text.trim().length >= 3;
   bool get ready => hasTarget && (!needsProvider || selectedOperator != null) && (!isBranded || selectedBrand.isNotEmpty || brands.isEmpty) && (!isPln || plnInquiry != null);
+
+  bool _is5G(ProductModel product) => is5GProduct(product);
+  bool get has5GVariant => products.any(_is5G);
+  List<ProductModel> get visibleProducts => only5G ? products.where(_is5G).toList() : products;
 
   @override
   void initState() {
@@ -209,16 +214,33 @@ class _ProductsPageState extends State<ProductsPage> {
                 const SizedBox(height: 18),
                 SectionTitle('Pilih produk'),
                 const SizedBox(height: 10),
+                if (ready && has5GVariant)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(children: [
+                      FilterChip(
+                        label: const Text('Hanya 5G'),
+                        selected: only5G,
+                        onSelected: (value) => setState(() => only5G = value),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(child: Text('${visibleProducts.length} dari ${products.length} paket', style: const TextStyle(color: inkMuted, fontSize: 11))),
+                    ]),
+                  ),
                 if (!ready)
                   const EmptyState(icon: Icons.touch_app_outlined, title: 'Lengkapi tujuan transaksi', subtitle: 'Isi nomor atau ID, lalu pilih operator/brand untuk melihat produk.')
                 else if (loadingProducts)
                   const Center(child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()))
                 else if (error != null)
                   EmptyState(title: error!, subtitle: 'Coba muat ulang daftar produk.', onRetry: _loadProducts)
-                else if (products.isEmpty)
-                  const EmptyState(icon: Icons.inventory_2_outlined, title: 'Produk belum tersedia', subtitle: 'Belum ada produk berstok untuk pilihan ini.')
+                else if (visibleProducts.isEmpty)
+                  EmptyState(
+                    icon: only5G ? Icons.network_check_outlined : Icons.inventory_2_outlined,
+                    title: only5G ? 'Tidak ada paket 5G' : 'Produk belum tersedia',
+                    subtitle: only5G ? 'Matikan filter 5G atau pilih paket reguler.' : 'Belum ada produk berstok untuk pilihan ini.',
+                  )
                 else
-                  ...products.map((product) => Padding(padding: const EdgeInsets.only(bottom: 9), child: ProductTile(product: product, onTap: () => _showProduct(product)))),
+                  ...visibleProducts.map((product) => Padding(padding: const EdgeInsets.only(bottom: 9), child: ProductTile(product: product, onTap: () => _showProduct(product)))),
               ],
             ],
           ),

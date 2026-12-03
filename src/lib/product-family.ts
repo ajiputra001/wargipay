@@ -105,6 +105,22 @@ const RULES_BY_OPERATOR: Record<string, FamilyRule[]> = {
 /** Fallback ketika tidak ada kata kunci yang cocok. */
 export const DEFAULT_FAMILY = "Reguler";
 
+/**
+ * Deteksi paket 5G. Pakai word-boundary supaya "5G 9GB" cocok, tetapi
+ * "75GB" / "50GB" tidak dianggap 5G.
+ */
+const FIVE_G_PATTERN = /\b5g\b/i;
+
+/**
+ * Tandai family dengan generasi jaringan (5G) supaya paket 5G terpisah
+ * dari paket reguler di filter web maupun aplikasi native.
+ */
+function withNetworkGeneration(name: string, family: string): string {
+  if (!FIVE_G_PATTERN.test(name ?? "")) return family;
+  if (FIVE_G_PATTERN.test(family)) return family;
+  return `${family} 5G`;
+}
+
 const GENERIC_CATEGORIES = new Set([
   "",
   "UMUM",
@@ -145,11 +161,12 @@ export function resolveFamily(
   const raw = (providerCategory ?? "").trim();
   const key = raw.toUpperCase();
 
-  if (raw && !GENERIC_CATEGORIES.has(key)) {
-    return CATEGORY_LABELS[key] ?? raw;
-  }
+  const family =
+    raw && !GENERIC_CATEGORIES.has(key)
+      ? CATEGORY_LABELS[key] ?? raw
+      : deriveFamily(name, operator);
 
-  return deriveFamily(name, operator);
+  return withNetworkGeneration(name, family);
 }
 
 export /** Aturan cadangan: hanya dipakai bila tidak ada aturan operator yang cocok. */

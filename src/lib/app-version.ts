@@ -3,16 +3,16 @@
  * Perbarui angka ini setiap merilis APK baru.
  */
 export const APP_VERSION = {
-  version: "2.0.0",
-  versionCode: 28,
+  version: "2.0.1",
+  versionCode: 29,
   url: "/api/app/download",
   notes: [
-    "Aplikasi native Flutter generasi baru",
-    "Navigasi PPOB, katalog operator, checkout PIN, saldo, deposit, dan riwayat diperbarui",
-    "Tidak memakai WebView atau PWA",
-  ],
+    "Paket 5G terpisah dengan filter khusus dan badge 5G",
+    "Gambar banner promo tampil utuh tanpa terpotong",
+    "Perbaikan flow PLN, e-wallet, dan Zone ID game",
+  ],,
   minVersionCode: 0,
-  sha256: "18f2177920c7de3ce1bf64b47ff95705b6b39c4b55539768b53ef0ff31093e20",
-  size: 59685814,
+  sha256: "c3b7ab8811f45ab7ece182644d2d8ab2112eb150aab169ea559be429a6f5a719",
+  size: 59702366,
   releasedAt: "2026-12-03",
 };

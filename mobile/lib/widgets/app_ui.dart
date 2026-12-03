@@ -147,7 +147,10 @@ class ProductTile extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: brandNavy)),
+                  Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                    Expanded(child: Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: brandNavy))),
+                    if (is5GProduct(product)) ...[const SizedBox(width: 6), const FiveGBadge()],
+                  ]),
                   if (product.validity.isNotEmpty || product.family.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
@@ -242,8 +245,27 @@ class _PromoCarouselState extends State<PromoCarousel> {
         child: Stack(children: [
           Positioned(right: -32, top: -38, child: Container(width: 150, height: 150, decoration: BoxDecoration(color: Colors.white.withOpacity(.12), shape: BoxShape.circle))),
           Positioned(right: 30, bottom: -58, child: Container(width: 130, height: 130, decoration: BoxDecoration(color: Colors.cyanAccent.withOpacity(.10), shape: BoxShape.circle))),
-          if (image != null) Positioned(right: 0, top: 0, bottom: 0, width: 150, child: ClipRRect(borderRadius: const BorderRadius.horizontal(right: Radius.circular(24)), child: Image.network(image, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()))),
-          Padding(padding: const EdgeInsets.fromLTRB(18, 17, 140, 15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+          if (image != null)
+            Positioned(
+              right: 12,
+              top: 12,
+              bottom: 12,
+              width: 140,
+              child: Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: const [BoxShadow(color: Color(0x33102550), blurRadius: 12, offset: Offset(0, 4))],
+                ),
+                child: Image.network(
+                  image,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(Icons.campaign_rounded, color: brandBlue, size: 40),
+                ),
+              ),
+            ),
+          Padding(padding: const EdgeInsets.fromLTRB(18, 17, 170, 15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
             if (banner.badge.isNotEmpty) Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: Colors.white.withOpacity(.18), borderRadius: BorderRadius.circular(99)), child: Text(banner.badge, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800))),
             const SizedBox(height: 9),
             Text(banner.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, height: 1.08, fontWeight: FontWeight.w900)),
@@ -269,6 +291,24 @@ Widget _operatorMark(String operator) {
     final short = operator.length > 3 ? operator.substring(0, 3) : operator;
     return Center(child: Text(short, style: const TextStyle(color: brandBlue, fontSize: 11, fontWeight: FontWeight.w900)));
   });
+}
+
+final RegExp _fiveGPattern = RegExp(r'\b5G\b', caseSensitive: false);
+
+bool is5GProduct(ProductModel product) => _fiveGPattern.hasMatch(product.name);
+
+class FiveGBadge extends StatelessWidget {
+  const FiveGBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)]),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: const Text('5G', style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: .4)),
+      );
 }
 
 IconData categoryIcon(String slug) => switch (slug) {

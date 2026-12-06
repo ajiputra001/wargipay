@@ -50,7 +50,7 @@ class _ProductsPageState extends State<ProductsPage> {
       : isPln
           ? RegExp(r'^\d{11,12}$').hasMatch(target.text.replaceAll(RegExp(r'\D'), ''))
           : target.text.trim().length >= 3;
-  bool get ready => hasTarget && (!needsProvider || selectedOperator != null) && (!isBranded || selectedBrand.isNotEmpty || brands.isEmpty) && (!isPln || plnInquiry != null);
+  bool get ready => hasTarget && (!needsProvider || selectedOperator != null) && (!isBranded || selectedBrand.isNotEmpty || brands.isEmpty);
 
   bool _is5G(ProductModel product) => is5GProduct(product);
   bool get has5GVariant => products.any(_is5G);
@@ -81,15 +81,31 @@ class _ProductsPageState extends State<ProductsPage> {
         if (isBranded) Api.instance.brands(widget.category.slug) else Future.value(<JsonMap>[]),
       ]);
       if (!mounted) return;
+      final loaded = (results[0] as List<ProviderModel>).where((item) => item.inStock > 0).toList()
+        ..sort((a, b) {
+          final aOther = a.operator == 'OTHER' ? 1 : 0;
+          final bOther = b.operator == 'OTHER' ? 1 : 0;
+          return aOther - bOther;
+        });
       setState(() {
-        providers = (results[0] as List<ProviderModel>).where((item) => item.inStock > 0).toList();
+        providers = loaded;
         brands = results[1] as List<JsonMap>;
         loading = false;
       });
+      // Pintar: otomatis pilih provider dari nomor yang sudah terisi, atau bila
+      // kategori hanya punya satu provider (mis. dompet digital tertentu).
       final detected = detectOperator(target.text);
-      if (detected != null && providers.any((item) => item.operator == detected.id)) {
-        setState(() => selectedOperator = detected.id);
+      final detectedId = detected?.id;
+      if (selectedOperator == null) {
+        if (detectedId != null && providers.any((item) => item.operator == detectedId)) {
+          setState(() => selectedOperator = detectedId);
+        } else if (providers.length == 1) {
+          setState(() => selectedOperator = providers.first.operator);
+        }
+      }
+      if (ready) {
         await _loadFamilies();
+        await _loadProducts();
       }
     } on ApiException catch (exception) {
       if (mounted) setState(() {
@@ -114,7 +130,11 @@ class _ProductsPageState extends State<ProductsPage> {
           selectedFamily = '';
           families = const [];
         });
-        if (next != null) _loadFamilies();
+        if (next != null) {
+          _loadFamilies();
+          // Perbaikan utama: produk langsung dimuat begitu operator terdeteksi.
+          _loadProducts();
+        }
       }
     }
     if (isPln && plnInquiry != null) {
@@ -165,8 +185,8 @@ class _ProductsPageState extends State<ProductsPage> {
     }
   }
 
-  Future<void> _checkPln() async {
-    if (!hasTarget || checkingInquiry) return;
+  Future<bool> _checkPln() async {
+    if (!hasTarget || checkingInquiry) return false;
     setState(() {
       checkingInquiry = true;
       error = null;
@@ -178,10 +198,13 @@ class _ProductsPageState extends State<ProductsPage> {
         setState(() => plnInquiry = result);
         await _loadProducts();
       }
+      return true;
     } on ApiException catch (exception) {
       if (mounted) setState(() => error = exception.message);
+      return false;
     } catch (_) {
       if (mounted) setState(() => error = 'Gagal mengecek ID pelanggan PLN.');
+      return false;
     } finally {
       if (mounted) setState(() => checkingInquiry = false);
     }
@@ -277,11 +300,35 @@ class _ProductsPageState extends State<ProductsPage> {
       );
 
   Widget _providerSection() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Pilih operator / provider', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 9),
+        Text(isEwallet ? 'Pilih dompet digital tujuan' : 'Operator terdeteksi otomatis', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        Text(
+          isEwallet
+              ? 'Pilih sesuai dompet digital akun tujuan.'
+              : selectedOperator != null
+                  ? 'Nomor sudah dikenali — produk yang tampil sudah sesuai operatornya.'
+                  : 'Isi nomor HP dan produk akan terfilter otomatis; bila prefix baru, pilih operator di bawah.',
+          style: const TextStyle(color: inkMuted, fontSize: 11),
+        ),
+        const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: providers.map((provider) {
           final active = selectedOperator == provider.operator;
-          return ChoiceChip(label: Text(operatorLabel(provider.operator)), selected: active, onSelected: (_) async { setState(() { selectedOperator = provider.operator; selectedFamily = ''; }); await _loadFamilies(); if (ready) _loadProducts(); });
+          return ChoiceChip(
+            avatar: active ? null : OperatorMark(operator: provider.operator, size: 20),
+            label: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (active) ...[OperatorMark(operator: provider.operator, size: 18), const SizedBox(width: 5)],
+              Text(operatorLabel(provider.operator)),
+            ]),
+            selected: active,
+            onSelected: (_) async {
+              setState(() {
+                selectedOperator = provider.operator;
+                selectedFamily = '';
+              });
+              await _loadFamilies();
+              if (ready) _loadProducts();
+            },
+          );
         }).toList()),
       ]);
 
@@ -310,6 +357,14 @@ class _ProductsPageState extends State<ProductsPage> {
       );
 
   Future<void> _showProduct(ProductModel product) async {
+    // PLN Digiflazz wajib cek ID dulu (inquiry) sebelum beli; provider lain
+    // (mis. VIP Reseller) tidak perlu. Cek dilakukan otomatis saat produk
+    // dipilih, jadi daftar produk tidak pernah terkunci.
+    if (isPln && product.provider == 'DIGIFLAZZ' && plnInquiry == null) {
+      final ok = await _checkPln();
+      if (!ok || plnInquiry == null) return;
+    }
+    if (!mounted) return;
     final transaction = await showModalBottomSheet<TransactionModel>(
       context: context,
       isScrollControlled: true,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/updater.dart';
 import 'account_page.dart';
 import 'history_page.dart';
 import 'home_page.dart';
@@ -13,8 +14,33 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Updater.primeFromCache();
+      Updater.check(context, force: true);
+      Updater.startPeriodic();
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    Updater.stopPeriodic();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Setelah installer ditutup, verifikasi apakah versi benar-benar berubah.
+    if (state == AppLifecycleState.resumed) Updater.onResume(context);
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -294,12 +294,35 @@ class _PromoCarouselState extends State<PromoCarousel> {
   }
 }
 
-Widget _operatorMark(String operator) {
-  final asset = operator.toLowerCase();
-  return Image.asset('assets/brand/providers/$asset.png', fit: BoxFit.contain, errorBuilder: (_, __, ___) {
-    final short = operator.length > 3 ? operator.substring(0, 3) : operator;
-    return Center(child: Text(short, style: const TextStyle(color: brandBlue, fontSize: 11, fontWeight: FontWeight.w900)));
-  });
+Widget _operatorMark(String operator) => OperatorMark(operator: operator);
+
+/// Logo operator/dompet digital dari aset brand; fallback ke inisial bila
+/// aset belum tersedia (mis. operator baru dari provider).
+class OperatorMark extends StatelessWidget {
+  final String operator;
+  final double size;
+
+  const OperatorMark({super.key, required this.operator, this.size = 28});
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = operator.toLowerCase();
+    return Image.asset(
+      'assets/brand/providers/$asset.png',
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      errorBuilder: (_, __, ___) => Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        child: Text(
+          operator.length > 3 ? operator.substring(0, 3) : operator,
+          style: TextStyle(color: brandBlue, fontSize: size * .38, fontWeight: FontWeight.w900),
+        ),
+      ),
+    );
+  }
 }
 
 final RegExp _fiveGPattern = RegExp(r'\b5G\b', caseSensitive: false);

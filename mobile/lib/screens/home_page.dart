@@ -7,6 +7,7 @@ import '../core/models.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../widgets/app_ui.dart';
+import '../widgets/update_banner.dart';
 import 'billing_page.dart';
 import 'deposit_page.dart';
 import 'products_page.dart';
@@ -40,6 +41,7 @@ class HomePage extends StatelessWidget {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 30),
             sliver: SliverList(delegate: SliverChildListDelegate([
+              const UpdateBanner(),
               _quickActions(context, app),
               if (app.banners.isNotEmpty) ...[
                 const SizedBox(height: 24),

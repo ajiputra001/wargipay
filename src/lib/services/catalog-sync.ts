@@ -51,6 +51,7 @@ const CATEGORY_MAP: Record<string, CategorySlug> = {
   game: "game",
   voucher: "game",
   "voucher game": "game",
+  tv: "streaming",
   pascabayar: "pascabayar",
   postpaid: "pascabayar",
 };
@@ -102,7 +103,7 @@ function mapOperator(item: ProviderPriceItem, category: CategorySlug): Operator 
   if (text.includes("TRI") || text.includes("THREE") || text.includes("3 ")) return "TRI";
   if (text.includes("SMARTFREN") || text.includes("SMART")) return "SMARTFREN";
   if (text.includes("DANA")) return "DANA";
-  if (text.includes("GOPAY") || text.includes("GOJEK")) return "GOPAY";
+  if (text.includes("GOPAY") || text.includes("GOJEK") || text.includes("GO PAY")) return "GOPAY";
   if (text.includes("OVO")) return "OVO";
   if (text.includes("SHOPEE")) return "SHOPEEPAY";
   if (text.includes("LINKAJA")) return "LINKAJA";

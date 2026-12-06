@@ -219,6 +219,23 @@ class Api {
     return '$_baseUrl${text.startsWith('/') ? '' : '/'}$text';
   }
 
+  /// Unduh berkas besar (APK pembaruan) dengan laporan progres.
+  /// Mengembalikan path berkas lokal setelah selesai.
+  Future<String> downloadApk(String url, String savePath, {void Function(int received, int total)? onProgress}) async {
+    await _ensureReady();
+    final target = resolveUrl(url);
+    await _dio!.download(
+      target,
+      savePath,
+      onReceiveProgress: onProgress,
+      options: Options(responseType: ResponseType.bytes),
+    );
+    if (!File(savePath).existsSync()) {
+      throw const ApiException('Unduhan gagal.', code: 'DOWNLOAD_FAILED');
+    }
+    return savePath;
+  }
+
   Future<UserModel?> me() async {
     try {
       final value = await get('/api/auth/me');
@@ -251,6 +268,9 @@ class Api {
   }
 
   Future<JsonMap> appConfig() async => Map<String, dynamic>.from(await get('/api/app/config') as Map);
+
+  /// Metadata rilis APK terbaru (dipakai fitur pembaruan dalam aplikasi).
+  Future<JsonMap> appVersion() async => Map<String, dynamic>.from(await get('/api/app/version') as Map);
 
   Future<List<BannerModel>> banners() async => _models(await get('/api/banners'), BannerModel.fromJson);
 

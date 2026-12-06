@@ -69,5 +69,6 @@ String operatorLabel(String operator) => switch (operator) {
       'SHOPEEPAY' => 'ShopeePay',
       'GOPAY' => 'GoPay',
       'DANA' => 'DANA',
+      'OTHER' => 'Lainnya',
       _ => operator,
     };

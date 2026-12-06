@@ -1,15 +1,15 @@
 {
-  "version": "2.0.2",
-  "versionCode": 30,
+  "version": "2.0.3",
+  "versionCode": 31,
   "url": "/api/app/download",
   "notes": [
-    "Tampilan baru: home lebih bersih tanpa bagian layanan dobel",
-    "Gambar banner promo kini pas dan proporsional",
-    "Halaman login aplikasi didesain ulang lebih profesional",
-    "Web: tombol unduh APK kini tersedia di halaman utama"
+    "Produk langsung muncul otomatis setelah nomor/ID diisi — tanpa pilih operator manual",
+    "GoPay kini berdiri sendiri dengan logo (tidak lagi menempel di OTHER/Lainnya)",
+    "Pembaruan dalam aplikasi: ketuk banner untuk unduh & pasang versi terbaru tanpa uninstall",
+    "PLN lebih pintar: daftar token tampil duluan, cek ID berjalan otomatis saat membeli"
   ],
   "minVersionCode": 0,
-  "sha256": "c4928b65a47b99f6af548f7ae95733b9bbce6ecd2fff467d62cd95bb0a099e15",
-  "size": 59702646,
-  "releasedAt": "2026-12-03"
+  "sha256": "efffed76c214f9e9a069adc06a927a106edefb7b7d077ae9328025ffab387b0a",
+  "size": 60563533,
+  "releasedAt": "2026-12-06"
 }

@@ -39,6 +39,7 @@ class _ProductsPageState extends State<ProductsPage> {
   bool checkingInquiry = false;
   String? error;
   Timer? _searchDebounce;
+  Timer? _targetDebounce;
 
   bool get isPhone => const {'pulsa', 'paket-data', 'masa-aktif'}.contains(widget.category.slug);
   bool get isEwallet => widget.category.slug == 'ewallet';
@@ -71,13 +72,17 @@ class _ProductsPageState extends State<ProductsPage> {
     target.dispose();
     search.dispose();
     _searchDebounce?.cancel();
+    _targetDebounce?.cancel();
     super.dispose();
   }
 
   Future<void> _loadFilters() async {
     try {
+      // Chip operator hanya relevan untuk kategori berbasis nomor/HP dan
+      // dompet digital. Kategori lain (game, streaming, eSIM, gas, PLN)
+      // tidak butuh pemilihan operator sama sekali.
       final results = await Future.wait<dynamic>([
-        Api.instance.providers(widget.category.slug),
+        if (needsProvider) Api.instance.providers(widget.category.slug) else Future.value(<ProviderModel>[]),
         if (isBranded) Api.instance.brands(widget.category.slug) else Future.value(<JsonMap>[]),
       ]);
       if (!mounted) return;
@@ -132,7 +137,7 @@ class _ProductsPageState extends State<ProductsPage> {
         });
         if (next != null) {
           _loadFamilies();
-          // Perbaikan utama: produk langsung dimuat begitu operator terdeteksi.
+          // Produk langsung dimuat begitu operator terdeteksi.
           _loadProducts();
         }
       }
@@ -141,6 +146,15 @@ class _ProductsPageState extends State<ProductsPage> {
       setState(() => plnInquiry = null);
     }
     if (!ready && products.isNotEmpty) setState(() => products = const []);
+
+    // Semua kategori non-nomor (eSIM, gas, PLN, dst): produk otomatis muncul
+    // begitu tujuan valid — tanpa perlu menekan chip atau tombol apa pun.
+    _targetDebounce?.cancel();
+    if (ready && !isPhone) {
+      _targetDebounce = Timer(const Duration(milliseconds: 350), () {
+        if (ready && !loadingProducts) _loadProducts();
+      });
+    }
   }
 
   void _searchChanged() {
@@ -231,7 +245,7 @@ class _ProductsPageState extends State<ProductsPage> {
               else if (error != null && providers.isEmpty && brands.isEmpty)
                 EmptyState(title: error!, subtitle: 'Periksa koneksi lalu coba lagi.', onRetry: _loadFilters)
               else ...[
-                if (providers.isNotEmpty) _providerSection(),
+                if (needsProvider && providers.isNotEmpty) _providerSection(),
                 if (isBranded && brands.isNotEmpty) _brandSection(),
                 if (families.length > 1) _familySection(),
                 const SizedBox(height: 18),
@@ -251,7 +265,15 @@ class _ProductsPageState extends State<ProductsPage> {
                     ]),
                   ),
                 if (!ready)
-                  const EmptyState(icon: Icons.touch_app_outlined, title: 'Lengkapi tujuan transaksi', subtitle: 'Isi nomor atau ID, lalu pilih operator/brand untuk melihat produk.')
+                  EmptyState(
+                    icon: Icons.touch_app_outlined,
+                    title: 'Lengkapi tujuan transaksi',
+                    subtitle: isEwallet
+                        ? 'Isi nomor tujuan, lalu pilih dompet digital untuk melihat produk.'
+                        : isBranded
+                            ? 'Isi User ID / akun tujuan, lalu pilih brand untuk melihat produk.'
+                            : 'Isi nomor HP lengkap untuk melihat produk.',
+                  )
                 else if (loadingProducts)
                   const Center(child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()))
                 else if (error != null)

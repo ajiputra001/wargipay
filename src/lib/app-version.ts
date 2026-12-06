@@ -3,17 +3,16 @@
  * Perbarui angka ini setiap merilis APK baru.
  */
 export const APP_VERSION = {
-  version: "2.0.4",
-  versionCode: 32,
+  version: "2.0.5",
+  versionCode: 33,
   url: "/api/app/download",
   notes: [
-    "Layanan baru: eSIM Roaming, Gas & Token, dan voucher aktivasi XL/AXIS kini tampil",
-    "Halaman Akun dirapikan: status Aktif, versi dinamis, ubah PIN & password langsung dari aplikasi",
-    "Chip operator tampil bersih dengan logo — tanpa teks bantuan yang mengganggu",
-    "Tombol periksa pembaruan di halaman Akun",
+    "Semua kategori kini otomatis menampilkan produk begitu tujuan diisi",
+    "Chip Lainnya/OTHER dihilangkan dari kategori non-nomor (game, streaming, eSIM, gas, PLN)",
+    "Pesan panduan kini menyesuaikan kategori masing-masing",
   ],
   minVersionCode: 0,
-  sha256: "6450b7c4a63f6d96a027d6e21d1edd4bfd76eb523273e48d926a3255e5f5494a",
+  sha256: "dce7c0ae2f67a834873c1da3242974654a04dc93568427ff07ba083b2ac1cf69",
   size: 60580517,
   releasedAt: "2026-12-06",
 };

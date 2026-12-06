@@ -12,6 +12,8 @@ const services: Record<string, { kind: ServiceKind; description: string; icon: s
   game: { kind: "game", description: "Top up dan voucher game", icon: "Gamepad2", tone: "bg-pink-100 text-pink-800" },
   streaming: { kind: "voucher", description: "Voucher streaming dan hiburan", icon: "PlayCircle", tone: "bg-rose-100 text-rose-800" },
   apps: { kind: "voucher", description: "Paket dan langganan aplikasi", icon: "Sparkles", tone: "bg-fuchsia-100 text-fuchsia-800" },
+  esim: { kind: "generic", description: "eSIM roaming luar negeri", icon: "Signal", tone: "bg-teal-100 text-teal-800" },
+  gas: { kind: "generic", description: "Token gas Pertagas", icon: "Flame", tone: "bg-orange-100 text-orange-800" },
   pascabayar: { kind: "generic", description: "Cek dan bayar tagihan bulanan", icon: "ReceiptText", tone: "bg-emerald-100 text-emerald-800" },
 };
 

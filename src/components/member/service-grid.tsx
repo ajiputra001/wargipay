@@ -4,9 +4,11 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   Clock,
+  Flame,
   Gamepad2,
   PlayCircle,
   ReceiptText,
+  Signal,
   Sparkles,
   Smartphone,
   Wallet,
@@ -29,6 +31,8 @@ const iconMap: Record<string, LucideIcon> = {
   PlayCircle,
   ReceiptText,
   Sparkles,
+  Signal,
+  Flame,
 };
 
 export function ServiceGrid({

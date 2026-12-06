@@ -16,6 +16,8 @@ const CATEGORY_DEFS = [
   { slug: "apps", name: "Aplikasi Premium", type: "PRABAYAR", icon: "Sparkles", accent: "fuchsia", sortOrder: 7 },
   { slug: "game", name: "Voucher Game", type: "PRABAYAR", icon: "Gamepad2", accent: "pink", sortOrder: 8 },
   { slug: "pascabayar", name: "Pascabayar", type: "PASCABAYAR", icon: "ReceiptText", accent: "emerald", sortOrder: 9 },
+  { slug: "esim", name: "eSIM Roaming", type: "PRABAYAR", icon: "Signal", accent: "teal", sortOrder: 10 },
+  { slug: "gas", name: "Gas & Token", type: "PRABAYAR", icon: "Flame", accent: "orange", sortOrder: 11 },
 ] as const;
 
 type CategorySlug = (typeof CATEGORY_DEFS)[number]["slug"];
@@ -52,6 +54,10 @@ const CATEGORY_MAP: Record<string, CategorySlug> = {
   voucher: "game",
   "voucher game": "game",
   tv: "streaming",
+  "aktivasi voucher": "paket-data",
+  esim: "esim",
+  "e sim": "esim",
+  gas: "gas",
   pascabayar: "pascabayar",
   postpaid: "pascabayar",
 };
@@ -125,6 +131,7 @@ function mapProductType(item: ProviderPriceItem, category: CategorySlug): Produc
   if (category === "ewallet") return "E_WALLET";
   if (category === "game") return "GAME";
   if (category === "streaming" || category === "apps") return "VOUCHER";
+  if (category === "esim" || category === "gas") return "VOUCHER";
   const text = `${item.brand} ${item.name}`.toUpperCase();
   if (text.includes("PLN")) return "PLN_PASCABAYAR";
   if (text.includes("PDAM")) return "PDAM";

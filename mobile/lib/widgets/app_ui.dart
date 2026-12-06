@@ -352,6 +352,8 @@ IconData categoryIcon(String slug) => switch (slug) {
       'game' => Icons.sports_esports_rounded,
       'streaming' => Icons.play_circle_outline_rounded,
       'apps' => Icons.auto_awesome_rounded,
+      'esim' => Icons.sim_card_rounded,
+      'gas' => Icons.local_fire_department_rounded,
       'pascabayar' => Icons.receipt_long_rounded,
       _ => Icons.grid_view_rounded,
     };

@@ -299,38 +299,25 @@ class _ProductsPageState extends State<ProductsPage> {
         ]),
       );
 
-  Widget _providerSection() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(isEwallet ? 'Pilih dompet digital tujuan' : 'Operator terdeteksi otomatis', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 4),
-        Text(
-          isEwallet
-              ? 'Pilih sesuai dompet digital akun tujuan.'
-              : selectedOperator != null
-                  ? 'Nomor sudah dikenali — produk yang tampil sudah sesuai operatornya.'
-                  : 'Isi nomor HP dan produk akan terfilter otomatis; bila prefix baru, pilih operator di bawah.',
-          style: const TextStyle(color: inkMuted, fontSize: 11),
-        ),
-        const SizedBox(height: 10),
-        Wrap(spacing: 8, runSpacing: 8, children: providers.map((provider) {
-          final active = selectedOperator == provider.operator;
-          return ChoiceChip(
-            avatar: active ? null : OperatorMark(operator: provider.operator, size: 20),
-            label: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (active) ...[OperatorMark(operator: provider.operator, size: 18), const SizedBox(width: 5)],
-              Text(operatorLabel(provider.operator)),
-            ]),
-            selected: active,
-            onSelected: (_) async {
-              setState(() {
-                selectedOperator = provider.operator;
-                selectedFamily = '';
-              });
-              await _loadFamilies();
-              if (ready) _loadProducts();
-            },
-          );
-        }).toList()),
-      ]);
+  Widget _providerSection() => Wrap(spacing: 8, runSpacing: 8, children: providers.map((provider) {
+        final active = selectedOperator == provider.operator;
+        return ChoiceChip(
+          avatar: active ? null : OperatorMark(operator: provider.operator, size: 20),
+          label: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (active) ...[OperatorMark(operator: provider.operator, size: 18), const SizedBox(width: 5)],
+            Text(operatorLabel(provider.operator)),
+          ]),
+          selected: active,
+          onSelected: (_) async {
+            setState(() {
+              selectedOperator = provider.operator;
+              selectedFamily = '';
+            });
+            await _loadFamilies();
+            if (ready) _loadProducts();
+          },
+        );
+      }).toList());
 
   Widget _brandSection() => Padding(
         padding: const EdgeInsets.only(top: 16),

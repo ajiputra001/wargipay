@@ -405,6 +405,25 @@ class Api {
         body: {'name': name, 'phone': phone, 'email': email ?? ''},
       );
 
+  Future<void> changePin({required String password, String? currentPin, required String newPin, required String confirmPin}) => post(
+        '/api/account/pin',
+        body: {
+          'password': password,
+          if (currentPin != null && currentPin.isNotEmpty) 'currentPin': currentPin,
+          'newPin': newPin,
+          'confirmPin': confirmPin,
+        },
+      );
+
+  Future<void> changePassword({required String currentPassword, required String newPassword, required String confirmPassword}) => post(
+        '/api/account/password',
+        body: {
+          'currentPassword': currentPassword,
+          'newPassword': newPassword,
+          'confirmPassword': confirmPassword,
+        },
+      );
+
   List<T> _models<T>(dynamic value, T Function(JsonMap) parse) {
     if (value is! List) return <T>[];
     return value.map((item) => parse(Map<String, dynamic>.from(item as Map))).toList();

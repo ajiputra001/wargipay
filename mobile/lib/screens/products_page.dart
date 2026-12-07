@@ -51,6 +51,39 @@ class _ProductsPageState extends State<ProductsPage> {
       : isPln
           ? RegExp(r'^\d{11,12}$').hasMatch(target.text.replaceAll(RegExp(r'\D'), ''))
           : target.text.trim().length >= 3;
+
+  /// Nomor tujuan yang dikirim ke checkout: selalu dinormalisasi ke 08…
+  /// agar format WhatsApp (+62823-7746-xxxx) tidak ikut terkirim mentah.
+  String get customerNoValue {
+    final raw = target.text.trim();
+    return isPhone || isEwallet ? normalizePhone(raw) : raw;
+  }
+
+  /// Konversi otomatis nomor gaya WhatsApp ke format 08…
+  /// - "+62823-7746-12345" → "0823774612345"
+  /// - "62823774612345"    → "0823774612345"
+  /// - "0823-7746-1234"    → "082377461234"
+  /// - "823774612345"      → "0823774612345"
+  /// Hanya bekerja pada nomor yang sudah lengkap, jadi tidak mengganggu
+  /// pengguna yang sedang mengetik manual.
+  String? _smartPhoneFormat(String raw) {
+    final hasSeparator = RegExp(r'[+\s\-.()]').hasMatch(raw);
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return null;
+
+    if (RegExp(r'^62\d{9,13}$').hasMatch(digits)) return '0${digits.substring(2)}';
+    if (RegExp(r'^8\d{9,12}$').hasMatch(digits) && !raw.trimLeft().startsWith('0')) return '0$digits';
+    if (hasSeparator && RegExp(r'^0\d{8,13}$').hasMatch(digits)) return digits;
+    return null;
+  }
+
+  void _applySmartPhoneFormat() {
+    final converted = _smartPhoneFormat(target.text);
+    if (converted != null && converted != target.text) {
+      target.value = TextEditingValue(text: converted, selection: TextSelection.collapsed(offset: converted.length));
+    }
+  }
+
   bool get ready => hasTarget && (!needsProvider || selectedOperator != null) && (!isBranded || selectedBrand.isNotEmpty || brands.isEmpty);
 
   bool _is5G(ProductModel product) => is5GProduct(product);
@@ -99,7 +132,7 @@ class _ProductsPageState extends State<ProductsPage> {
       });
       // Pintar: otomatis pilih provider dari nomor yang sudah terisi, atau bila
       // kategori hanya punya satu provider (mis. dompet digital tertentu).
-      final detected = detectOperator(target.text);
+      final detected = detectOperator(normalizePhone(target.text));
       final detectedId = detected?.id;
       if (selectedOperator == null) {
         if (detectedId != null && providers.any((item) => item.operator == detectedId)) {
@@ -126,7 +159,11 @@ class _ProductsPageState extends State<ProductsPage> {
   }
 
   void _targetChanged() {
-    final detected = detectOperator(target.text);
+    // Nomor gaya WhatsApp (+62823-7746-… / 62… / dengan tanda baca) dikonversi
+    // otomatis ke 08xxxxxxxxxx begitu nomor terlihat lengkap.
+    if (isPhone || isEwallet) _applySmartPhoneFormat();
+
+    final detected = detectOperator(normalizePhone(target.text));
     if (isPhone) {
       final next = detected != null && providers.any((item) => item.operator == detected.id) ? detected.id : null;
       if (selectedOperator != next) {
@@ -302,8 +339,12 @@ class _ProductsPageState extends State<ProductsPage> {
             Expanded(child: TextField(
               controller: target,
               keyboardType: isPhone || isEwallet || isPln ? TextInputType.phone : TextInputType.text,
-              inputFormatters: isPhone || isEwallet || isPln ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s-]'))] : null,
-              decoration: InputDecoration(labelText: isPhone || isEwallet ? 'Nomor HP tujuan' : isPln ? 'ID pelanggan PLN' : 'ID / akun tujuan', hintText: isPhone || isEwallet ? '08xxxxxxxxxx' : isPln ? '11–12 digit' : 'Masukkan ID tujuan', prefixIcon: Icon(isPhone || isEwallet ? Icons.phone_android_rounded : isPln ? Icons.bolt_rounded : Icons.badge_outlined)),
+              inputFormatters: isPhone || isEwallet
+                  ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s\-.()]'))]
+                  : isPln
+                      ? [FilteringTextInputFormatter.digitsOnly]
+                      : null,
+              decoration: InputDecoration(labelText: isPhone || isEwallet ? 'Nomor HP tujuan' : isPln ? 'ID pelanggan PLN' : 'ID / akun tujuan', hintText: isPhone || isEwallet ? '08xxxxxxxxxx / +628xx' : isPln ? '11–12 digit' : 'Masukkan ID tujuan', prefixIcon: Icon(isPhone || isEwallet ? Icons.phone_android_rounded : isPln ? Icons.bolt_rounded : Icons.badge_outlined)),
             )),
             if (isPln) ...[
               const SizedBox(width: 8),
@@ -312,7 +353,16 @@ class _ProductsPageState extends State<ProductsPage> {
           ]),
           if (isPhone && target.text.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(detectOperator(target.text) == null ? 'Operator belum dikenali. Pilih operator di bawah.' : '${operatorLabel(detectOperator(target.text)!.id)} terdeteksi dari nomor tujuan.', style: TextStyle(color: detectOperator(target.text) == null ? const Color(0xFFB45309) : const Color(0xFF047857), fontSize: 12, fontWeight: FontWeight.w700)),
+            Builder(builder: (_) {
+              final normalized = normalizePhone(target.text);
+              final hintDetected = detectOperator(normalized);
+              return Text(
+                hintDetected == null
+                    ? 'Operator belum dikenali. Format +62/spasi/strip otomatis dirapikan — pilih operator di bawah bila perlu.'
+                    : '${operatorLabel(hintDetected.id)} terdeteksi dari nomor tujuan ($normalized).',
+                style: TextStyle(color: hintDetected == null ? const Color(0xFFB45309) : const Color(0xFF047857), fontSize: 12, fontWeight: FontWeight.w700),
+              );
+            }),
           ],
           if (isPln && plnInquiry != null) ...[
             const SizedBox(height: 10),
@@ -380,7 +430,7 @@ class _ProductsPageState extends State<ProductsPage> {
       backgroundColor: Colors.transparent,
       builder: (_) => CheckoutSheet(
         product: product,
-        customerNo: target.text.trim(),
+        customerNo: customerNoValue,
         inquiryToken: isPln ? jsonString(plnInquiry?['inquiryToken']) : null,
         customerName: isPln ? jsonString(plnInquiry?['customerName']) : null,
       ),

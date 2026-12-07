@@ -1,15 +1,14 @@
 {
-  "version": "2.0.6",
-  "versionCode": 34,
+  "version": "2.0.7",
+  "versionCode": 35,
   "url": "/api/app/download",
   "notes": [
-    "Detail transaksi PLN dirapikan total: token 20 digit tampil terpisah dalam kartu khusus",
-    "Salin token (angka saja) atau SN lengkap — info tanggal/referensi tidak lagi tercampur",
-    "Timeline status: Dibuat → Diproses → Selesai untuk semua transaksi",
-    "Status transaksi berjalan diperbarui otomatis tiap 12 detik"
+    "Kolom nomor HP kini pintar: nomor gaya WhatsApp (+62823-7746-xxx, 62…, spasi/strip/kurung) otomatis dikonversi ke 08xxxxxxxxxx",
+    "Nomor yang dikirim ke checkout selalu bersih — tidak ada lagi +62/strip yang menyebabkan gagal",
+    "Deteksi operator & pesan bantuan kini memakai nomor yang sudah dirapikan"
   ],
   "minVersionCode": 0,
-  "sha256": "3181c18f3aa558d18b9f5e045b914ae5fdd23f83c62c963a6b574cd1a4317a43",
-  "size": 60745053,
+  "sha256": "b9a2665b9902d4b2ff37227c5c1eb7870c0e312acc5dec8ef704898f3860ba31",
+  "size": 60745049,
   "releasedAt": "2026-12-07"
 }

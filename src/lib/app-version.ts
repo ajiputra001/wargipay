@@ -3,16 +3,17 @@
  * Perbarui angka ini setiap merilis APK baru.
  */
 export const APP_VERSION = {
-  version: "2.0.5",
-  versionCode: 33,
+  version: "2.0.6",
+  versionCode: 34,
   url: "/api/app/download",
   notes: [
-    "Semua kategori kini otomatis menampilkan produk begitu tujuan diisi",
-    "Chip Lainnya/OTHER dihilangkan dari kategori non-nomor (game, streaming, eSIM, gas, PLN)",
-    "Pesan panduan kini menyesuaikan kategori masing-masing",
+    "Detail transaksi PLN dirapikan total: token 20 digit tampil terpisah dalam kartu khusus",
+    "Salin token (angka saja) atau SN lengkap — info tanggal/referensi tidak lagi tercampur",
+    "Timeline status: Dibuat → Diproses → Selesai untuk semua transaksi",
+    "Status transaksi berjalan diperbarui otomatis tiap 12 detik",
   ],
   minVersionCode: 0,
-  sha256: "dce7c0ae2f67a834873c1da3242974654a04dc93568427ff07ba083b2ac1cf69",
-  size: 60580517,
-  releasedAt: "2026-12-06",
+  sha256: "3181c18f3aa558d18b9f5e045b914ae5fdd23f83c62c963a6b574cd1a4317a43",
+  size: 60745053,
+  releasedAt: "2026-12-07",
 };

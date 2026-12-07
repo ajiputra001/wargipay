@@ -187,6 +187,7 @@ class TransactionModel {
   final String vaNumber;
   final String expiresAt;
   final String paidAt;
+  final String completedAt;
   final String failureReason;
   final String createdAt;
   final bool refunded;
@@ -208,6 +209,7 @@ class TransactionModel {
     required this.vaNumber,
     required this.expiresAt,
     required this.paidAt,
+    required this.completedAt,
     required this.failureReason,
     required this.createdAt,
     required this.refunded,
@@ -230,10 +232,13 @@ class TransactionModel {
         vaNumber: jsonString(json['vaNumber']),
         expiresAt: jsonString(json['expiresAt']),
         paidAt: jsonString(json['paidAt']),
+        completedAt: jsonString(json['completedAt']),
         failureReason: jsonString(json['failureReason']),
         createdAt: jsonString(json['createdAt']),
         refunded: jsonBool(json['refunded']),
       );
+
+  bool get isPlnToken => productType == 'PLN_TOKEN';
 }
 
 class MutationModel {

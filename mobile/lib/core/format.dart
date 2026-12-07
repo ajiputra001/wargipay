@@ -22,6 +22,50 @@ String formatDate(String? raw) {
   return '${date.day} ${months[date.month - 1]} ${date.year} · ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
 }
 
+/// Hasil parsing SN token PLN dari provider.
+class PlnTokenParts {
+  final String formatted;
+  final String digits;
+  final List<String> extras;
+
+  const PlnTokenParts({required this.formatted, required this.digits, required this.extras});
+}
+
+/// Pisahkan nomor token 20 digit dari SN Digiflazz. SN mentah biasanya
+/// "1234-5678-9012-3456-7890/10000/321098765432/251202/.../PLN/10000/OK"
+/// sehingga token tercampur dengan info lain bila ditampilkan mentah.
+PlnTokenParts? parsePlnToken(String sn) {
+  final clean = sn.replaceAll('\n', ' ').trim();
+  if (clean.isEmpty) return null;
+
+  RegExpMatch? match = RegExp(r'(\d{4})[-\s](\d{4})[-\s](\d{4})[-\s](\d{4})[-\s](\d{4})').firstMatch(clean);
+  if (match != null) {
+    final groups = [match.group(1)!, match.group(2)!, match.group(3)!, match.group(4)!, match.group(5)!];
+    final extras = _plnExtras(clean.replaceRange(match.start, match.end, ''), groups);
+    return PlnTokenParts(formatted: groups.join(' '), digits: groups.join(), extras: extras);
+  }
+
+  final solid = RegExp(r'\d{20}').firstMatch(clean);
+  if (solid != null) {
+    final digits = solid.group(0)!;
+    final formatted = [for (var i = 0; i < 20; i += 4) digits.substring(i, i + 4)].join(' ');
+    final extras = _plnExtras(clean.replaceRange(solid.start, solid.end, ''), [digits]);
+    return PlnTokenParts(formatted: formatted, digits: digits, extras: extras);
+  }
+  return null;
+}
+
+/// Sisa SN setelah token: pecah per "/" lalu beri label bila dikenali
+/// (ID pelanggan, tanggal ddmmdd, angka referensi). Segmen kosong/OK dibuang.
+List<String> _plnExtras(String remainder, List<String> tokenGroups) {
+  var cleaned = remainder;
+  for (final group in tokenGroups) {
+    cleaned = cleaned.replaceAll(group, ' ');
+  }
+  final segments = cleaned.split('/').map((part) => part.replaceAll(RegExp(r'^[-\s]+|[-\s]+$'), '')).where((part) => part.isNotEmpty && part.toUpperCase() != 'OK' && part != '0').toList();
+  return segments.take(8).toList();
+}
+
 String initialsOf(String value) {
   final parts = value.trim().split(RegExp(r'\s+')).where((part) => part.isNotEmpty).toList();
   if (parts.isEmpty) return '?';

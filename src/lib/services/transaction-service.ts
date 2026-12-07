@@ -256,6 +256,56 @@ type DispatchParams = {
   user: { id: string; name: string; phone: string };
 };
 
+// ── Re-check cepat pasca order ────────────────────────────────────────────────
+
+/**
+ * Provider H2H sering menjawab "pending" karena order masuk antrean
+ * (terutama token PLN yang bisa menunggu beberapa menit). Daripada
+ * menunggu webhook atau cron rekonsiliasi 3 menit, jadwalkan pengecekan
+ * status agresif di background: 8s → 20s → 40s → 70s → 110s.
+ *
+ * Semua pengecekan memakai ref_id yang sama (mekanisme resmi Digiflazz /
+ * trxid VIP untuk status check) sehingga tidak akan membuat order ganda.
+ */
+const fastRecheckDelays = [8_000, 20_000, 40_000, 70_000, 110_000];
+const fastRecheckTimers = new Map<string, NodeJS.Timeout[]>();
+
+export function scheduleFastRecheck(refId: string) {
+  if (fastRecheckTimers.has(refId)) return;
+  const timers = fastRecheckDelays.map((delay) =>
+    setTimeout(
+      () => {
+        void (async () => {
+          try {
+            const current = await prisma.transaction.findUnique({
+              where: { refId },
+              select: { status: true },
+            });
+            if (!current) return clearFastRecheck(refId);
+            if (current.status !== "PENDING") return clearFastRecheck(refId);
+            // force: pacing scheduler sudah >= 12 detik antar pengecekan.
+            const updated = await retryTransaction(refId, true);
+            if (!updated || updated.status !== "PENDING") clearFastRecheck(refId);
+          } catch {
+            clearFastRecheck(refId);
+            // diamkan — cron rekonsiliasi tetap jalan sebagai jaring pengaman.
+          }
+        })();
+      },
+      delay
+    )
+  );
+  timers.forEach((timer) => timer.unref?.());
+  fastRecheckTimers.set(refId, timers);
+}
+
+function clearFastRecheck(refId: string) {
+  const timers = fastRecheckTimers.get(refId);
+  if (!timers) return;
+  timers.forEach((timer) => clearTimeout(timer));
+  fastRecheckTimers.delete(refId);
+}
+
 /** Kirim order ke provider H2H lalu finalisasi hasilnya. */
 async function dispatchPurchase(params: DispatchParams): Promise<Transaction> {
   const { transaction, product, customerNo, zoneId, isPascabayar, sellPrice, refId, providerRef, user } =
@@ -298,6 +348,8 @@ async function dispatchPurchase(params: DispatchParams): Promise<Transaction> {
         ...(outcome.providerRef ? { providerRef: outcome.providerRef } : {}),
       },
     });
+    // "Sat set": mulai polling cepat di background agar resolved secepatnya.
+    scheduleFastRecheck(refId);
     return (await prisma.transaction.findUnique({ where: { refId } })) ?? transaction;
   } catch (error) {
     const message =
@@ -312,6 +364,8 @@ async function dispatchPurchase(params: DispatchParams): Promise<Transaction> {
         failureReason: "Respons provider belum dapat dikonfirmasi. Status akan dicek ulang dengan referensi yang sama.",
       },
     });
+    // Result uncertain: provider mungkin sudah memproses — cek cepat juga.
+    scheduleFastRecheck(refId);
     return (await prisma.transaction.findUnique({ where: { refId } })) ?? transaction;
   }
 }
@@ -664,6 +718,7 @@ export async function markDirectPaymentPaid(params: {
  * Safe to call from purchase flow, admin retry and Digiflazz webhook.
  */
 export async function finalizeSuccess(refId: string, sn?: string, providerRef?: string) {
+  clearFastRecheck(refId);
   const result = await prisma.transaction.updateMany({
     where: { refId, status: "PENDING" },
     data: {
@@ -702,6 +757,7 @@ export async function finalizeSuccess(refId: string, sn?: string, providerRef?: 
  * Refund is guarded by status=PENDING + refunded=false inside one transaction.
  */
 export async function finalizeFailure(refId: string, reason: string) {
+  clearFastRecheck(refId);
   const refundResult = await prisma.$transaction(async (tx) => {
     const locked = await tx.$queryRaw<Array<{ id: string; userId: string; sellPrice: string; refunded: boolean; status: string }>>`
       SELECT "id", "userId", "sellPrice"::text AS "sellPrice", "refunded", "status"::text AS "status"

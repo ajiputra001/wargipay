@@ -59,8 +59,8 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
     autoRefresh?.cancel();
     final status = transaction?.status.toUpperCase();
     if (status == 'PENDING' || status == 'AWAITING_PAYMENT') {
-      // Status masih berjalan: tarik status terbaru tiap 12 detik sampai selesai.
-      autoRefresh = Timer.periodic(const Duration(seconds: 12), (_) => load(silent: true));
+      // Status masih berjalan: ping provider tiap 12 detik sampai selesai.
+      autoRefresh = Timer.periodic(const Duration(seconds: 12), (_) => sync());
     }
   }
 
@@ -86,10 +86,16 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
     if (item == null) return;
     setState(() => actionLoading = true);
     try {
-      final value = item.status == 'AWAITING_PAYMENT' ? await Api.instance.syncPayment(item.refId) : await Api.instance.transaction(item.refId);
+      final status = item.status.toUpperCase();
+      final value = item.status == 'AWAITING_PAYMENT'
+          ? await Api.instance.syncPayment(item.refId)
+          : status == 'PENDING'
+              // PENDING: ping provider langsung, bukan sekadar baca database.
+              ? await Api.instance.checkStatus(item.refId)
+              : await Api.instance.transaction(item.refId);
       if (mounted) setState(() => transaction = value);
       _syncAutoRefresh();
-      if (mounted) context.read<AppController>().refreshBalance();
+      if (value.status == 'SUCCESS' && mounted) context.read<AppController>().refreshBalance();
     } on ApiException catch (exception) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(exception.message)));
     } finally {

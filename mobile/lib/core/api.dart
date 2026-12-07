@@ -331,6 +331,12 @@ class Api {
         Map<String, dynamic>.from(await get('/api/transactions/$refId') as Map),
       );
 
+  /// PING provider untuk transaksi PENDING (resmi: ref_id sama). Respons
+  /// berisi status terbaru — dipakai auto-refresh di halaman detail.
+  Future<TransactionModel> checkStatus(String refId) async => TransactionModel.fromJson(
+        Map<String, dynamic>.from(await post('/api/transactions/$refId/status-check') as Map),
+      );
+
   Future<TransactionModel> purchase({
     required String productId,
     required String customerNo,

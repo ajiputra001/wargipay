@@ -98,8 +98,10 @@ export async function runCatalogSync(
 
     const result = await syncCatalogFromProvider(prepaidRes.items, postpaidRes.items ?? [], {
       provider: "DIGIFLAZZ",
-      // Game/streaming ditangani VIP Reseller.
-      excludeCategories: split ? ["game"] : [],
+      // Produk game Digiflazz kini ikut disinkronkan (mengisi katalog saat
+      // VIP Reseller bermasalah). SKU Digiflazz tanpa prefix sehingga tidak
+      // bentrok dengan SKU VIP yang berprefix VP-.
+      excludeCategories: [],
     });
     results.push({ provider: "DIGIFLAZZ", label: "Digiflazz", result });
   }

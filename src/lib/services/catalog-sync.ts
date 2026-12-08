@@ -51,7 +51,7 @@ const CATEGORY_MAP: Record<string, CategorySlug> = {
   hiburan: "streaming",
   games: "game",
   game: "game",
-  voucher: "game",
+  voucher: "paket-data",
   "voucher game": "game",
   tv: "streaming",
   "aktivasi voucher": "paket-data",
@@ -244,6 +244,8 @@ export async function syncCatalogFromProvider(
     const family = categorySlug === "game" ? null : resolveFamily(item.name, operator, item.familyHint);
     const costPrice = isPostpaid ? 0 : item.price;
     const adminFee = 0;
+    // Game dari Digiflazz hampir selalu butuh Zone ID (server/server ID).
+    const requiresZone = Boolean(item.requiresZone) || categorySlug === "game";
     const inStock = item.inStock;
     if (!inStock) unavailable += 1;
 
@@ -287,7 +289,7 @@ export async function syncCatalogFromProvider(
           isActive: true,
           inStock,
           requiresInquiry: isPostpaid,
-          requiresZone: Boolean(item.requiresZone),
+          requiresZone,
           markups: { create: markupDefaults },
         },
       });

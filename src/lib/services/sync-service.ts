@@ -1,5 +1,10 @@
 import { ApiError } from "@/lib/api";
-import { fetchDigiflazzPriceList, isDigiflazzConfigured } from "@/lib/providers/digiflazz";
+import {
+  fetchDigiflazzPriceList,
+  isDigiflazzConfigured,
+  priceListCache,
+} from "@/lib/providers/digiflazz";
+import type { ProviderPriceItem } from "@/lib/providers/types";
 import { fetchVipaymentPriceList, isVipaymentConfigured } from "@/lib/providers/vipayment";
 import { syncCatalogFromProvider, type CatalogSyncResult } from "@/lib/services/catalog-sync";
 
@@ -29,7 +34,9 @@ export async function runCatalogSync(
 ): Promise<SyncSummary> {
   let target = options.target ?? "all";
   const split = options.split ?? true;
-  const includePasca = options.includePasca ?? false;
+  // Pascabayar selalu ikut (cache 6 jam + retry di bawah), sehingga cron
+  // tidak perlu parameter khusus dan katalog tagihan tetap terjaga.
+  const includePasca = options.includePasca ?? true;
 
   if (target === "all") {
     const digiflazzReady = isDigiflazzConfigured();
@@ -82,21 +89,44 @@ export async function runCatalogSync(
       );
     }
 
+    // Katalog pascabayar tidak berubah sering. Pakai cache disk/memori lebih
+    // lama (6 jam) supaya tidak membakar kuota price-list Digiflazz tiap run;
+    // Digiflazz membatasi frekuensi cek price-list (rc 83) dan menolak kalau
+    // dua query berjalan terlalu berdekatan.
+    let postpaidItems: ProviderPriceItem[] | null = null;
+    let postpaidError: string | undefined;
     if (includePasca) {
-      // Query pascabayar dipisah (sequential) karena Digiflazz membatasi
-      // frekuensi pengecekan price-list.
-      await new Promise((resolve) => setTimeout(resolve, 3000));
+      const pascaCache = priceListCache.get("pasca");
+      const pascaFresh = pascaCache && Date.now() - pascaCache.at < 6 * 60 * 60 * 1000;
+      if (pascaFresh) {
+        postpaidItems = pascaCache.items;
+      } else {
+        // Jeda lebih panjang antara query prepaid dan pasca (rc 83).
+        await new Promise((resolve) => setTimeout(resolve, 15_000));
+        const first = await fetchDigiflazzPriceList("pasca", { force: true });
+        if (first.items && first.items.length > 0) {
+          postpaidItems = first.items;
+        } else if (/limitasi|limit/i.test(first.error ?? "")) {
+          // Kena limitasi: tunggu lalu coba sekali lagi.
+          await new Promise((resolve) => setTimeout(resolve, 60_000));
+          const second = await fetchDigiflazzPriceList("pasca", { force: true });
+          if (second.items && second.items.length > 0) {
+            postpaidItems = second.items;
+          } else {
+            postpaidError = second.error ?? first.error;
+          }
+        } else {
+          postpaidError = first.error;
+        }
+      }
     }
-    const postpaidRes = includePasca
-      ? await fetchDigiflazzPriceList("pasca")
-      : { items: [] as never[], error: undefined };
-    if (includePasca && !postpaidRes.items) {
+    if (includePasca && !postpaidItems) {
       warnings.push(
-        `Katalog pascabayar Digiflazz tidak tersedia — produk prabayar tetap disinkronkan. (${postpaidRes.error ?? "data kosong"})`
+        `Katalog pascabayar Digiflazz tidak tersedia — produk prabayar tetap disinkronkan. (${postpaidError ?? "data kosong"})`
       );
     }
 
-    const result = await syncCatalogFromProvider(prepaidRes.items, postpaidRes.items ?? [], {
+    const result = await syncCatalogFromProvider(prepaidRes.items, postpaidItems ?? [], {
       provider: "DIGIFLAZZ",
       // Produk game Digiflazz kini ikut disinkronkan (mengisi katalog saat
       // VIP Reseller bermasalah). SKU Digiflazz tanpa prefix sehingga tidak

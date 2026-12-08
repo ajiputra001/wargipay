@@ -478,7 +478,7 @@ export async function getDigiflazzBalance(): Promise<{
 // Sedikit lebih panjang dari interval cron (15 menit) agar tidak selalu
 // menembak API dan kena limitasi "rc 83" dari Digiflazz.
 const PRICE_LIST_TTL_MS = 16 * 60 * 1000;
-const priceListCache = new Map<string, { at: number; items: ProviderPriceItem[] }>();
+export const priceListCache = new Map<string, { at: number; items: ProviderPriceItem[] }>();
 const priceListLastGood = new Map<string, ProviderPriceItem[]>();
 
 /** Cache cadangan di disk supaya limitasi pricelist tidak menghentikan sync. */

@@ -11,6 +11,7 @@ import '../core/operators.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../widgets/app_ui.dart';
+import 'brand_picker_sheet.dart';
 import 'checkout_sheet.dart';
 import 'transaction_detail_page.dart';
 
@@ -391,19 +392,40 @@ class _ProductsPageState extends State<ProductsPage> {
         );
       }).toList());
 
-  Widget _brandSection() => Padding(
-        padding: const EdgeInsets.only(top: 16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Pilih brand layanan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 9),
-          DropdownButtonFormField<String>(
-            initialValue: selectedBrand.isEmpty ? null : selectedBrand,
-            decoration: const InputDecoration(hintText: 'Pilih brand'),
-            items: brands.map((item) { final value = jsonString(item['brand']); return DropdownMenuItem(value: value, child: Text('$value (${jsonInt(item['inStock'])})')); }).toList(),
-            onChanged: (value) { setState(() => selectedBrand = value ?? ''); if (ready) _loadProducts(); },
+  Widget _brandSection() => InkWell(
+        onTap: _openBrandPicker,
+        borderRadius: BorderRadius.circular(16),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: isEwallet ? 'Dompet digital' : 'Pilih brand',
+            prefixIcon: const Icon(Icons.category_outlined),
+            suffixIcon: const Icon(Icons.arrow_drop_down_rounded),
           ),
-        ]),
+          child: Text(
+            selectedBrand.isEmpty ? 'Ketuk untuk memilih' : selectedBrand,
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: selectedBrand.isEmpty ? const Color(0xFF94A3B8) : brandNavy,
+            ),
+          ),
+        ),
       );
+
+  Future<void> _openBrandPicker() async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => BrandPickerSheet(categorySlug: widget.category.slug, initial: selectedBrand),
+    );
+    if (picked != null && picked != selectedBrand) {
+      setState(() {
+        selectedBrand = picked;
+        selectedFamily = '';
+      });
+      if (ready) _loadProducts();
+    }
+  }
 
   Widget _familySection() => Padding(
         padding: const EdgeInsets.only(top: 16),

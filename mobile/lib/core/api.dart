@@ -286,8 +286,12 @@ class Api {
         ProviderModel.fromJson,
       );
 
-  Future<List<JsonMap>> brands(String category) async => _maps(
-        await get('/api/products/brands', query: {'available': '1', 'category': category}),
+  Future<List<JsonMap>> brands(String category, {String? search}) async => _maps(
+        await get('/api/products/brands', query: {
+          'available': '1',
+          'category': category,
+          if (search != null && search.isNotEmpty) 'search': search,
+        }),
       );
 
   Future<List<JsonMap>> families(String category, {String? operator}) async => _maps(

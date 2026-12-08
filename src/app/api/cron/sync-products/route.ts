@@ -60,7 +60,9 @@ async function handle(req: Request) {
   const started = Date.now();
   try {
     const url = new URL(req.url);
-    const includePasca = url.searchParams.get("pasca") === "1";
+    // Pascabayar ikut secara default; ?pasca=0 menonaktifkannya bila perlu.
+    const pascaParam = url.searchParams.get("pasca");
+    const includePasca = pascaParam === null ? true : pascaParam !== "0";
     const targetParam = url.searchParams.get("target");
     const target =
       targetParam === "digiflazz" || targetParam === "vipayment" ? targetParam : "all";

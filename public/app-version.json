@@ -1,12 +1,13 @@
 {
-  "version": "2.1.4",
-  "versionCode": 42,
+  "version": "2.1.5",
+  "versionCode": 43,
   "url": "/api/app/download",
   "notes": [
-    "Halaman detail paket kini menampilkan 'Layanan oleh WARGIPAY DIGITAL NUSANTARA' — nama provider H2H tidak lagi ditampilkan"
+    "Halaman detail paket dirapikan ulang: header bersih, harga jelas, rincian tanpa duplikasi, tombol beli menetap di bawah",
+    "Label 'Layanan oleh' diganti menjadi 'Provider'"
   ],
   "minVersionCode": 0,
-  "sha256": "08959056c86c05c01fc520f37b98fb43fc5f4793780429fd9177bd49548c1c60",
+  "sha256": "cd809010c286eeafab7cae8ded348e07108d98b56f70dc4d1216bfc20a1caf50",
   "size": 60778605,
   "releasedAt": "2026-12-09"
 }

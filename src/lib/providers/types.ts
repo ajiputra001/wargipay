@@ -24,6 +24,11 @@ export type PostpaidInquiry = {
   providerAdmin: number;
   providerSellingPrice: number;
   message: string;
+  /** Detail tambahan bila provider mengirimkannya (PLN: tarif/daya, dll). */
+  tariff?: string;
+  power?: string;
+  meterNo?: string;
+  description?: string;
   raw: unknown;
 };
 

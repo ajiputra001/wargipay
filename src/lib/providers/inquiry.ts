@@ -29,6 +29,11 @@ export type PascabayarInquiryResult = {
   providerRef: string;
   providerCost: number;
   providerAdmin: number;
+  /** Detail tambahan dari provider bila ada (tarif/daya/nomor meter/keterangan). */
+  tariff?: string;
+  power?: string;
+  meterNo?: string;
+  description?: string;
   inquiryToken: string;
 };
 
@@ -150,6 +155,10 @@ export async function inquiryPascabayar(
     providerRef: result.providerRef,
     providerCost: result.providerCost,
     providerAdmin: result.providerAdmin,
+    tariff: result.tariff,
+    power: result.power,
+    meterNo: result.meterNo,
+    description: result.description,
     inquiryToken: createInquiryToken({
       kind: "PASCABAYAR",
       productId: product.id,

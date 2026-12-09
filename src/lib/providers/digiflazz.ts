@@ -232,6 +232,17 @@ export async function inquiryPostpaid(params: {
     );
   }
 
+  const extra = data as unknown as Record<string, unknown>;
+  const pick = (...keys: string[]) => {
+    for (const key of keys) {
+      const value = extra[key];
+      if (value !== undefined && value !== null && String(value).trim() !== "") {
+        return String(value).trim();
+      }
+    }
+    return undefined;
+  };
+
   return {
     providerRef: params.refId,
     customerNo: data.customer_no ?? params.customerNo,
@@ -241,6 +252,10 @@ export async function inquiryPostpaid(params: {
     providerAdmin: Math.max(0, Number(data.admin ?? 0)),
     providerSellingPrice: Math.max(0, Number(data.selling_price ?? 0)),
     message: data.message ?? "Tagihan ditemukan.",
+    tariff: pick("tarif", "tariff"),
+    power: pick("daya", "power"),
+    meterNo: pick("meter_no", "subscriber_id", "no_meter"),
+    description: pick("desc", "description", "keterangan"),
     raw: json,
   };
 }

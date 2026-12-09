@@ -58,6 +58,9 @@ const typeLabels: Record<string, string> = {
   BPJS: "BPJS",
   INTERNET: "Internet",
   TV: "TV",
+  PBB: "PBB / Pajak",
+  GAS: "Gas Negara",
+  MULTIFINANCE: "Multifinance",
 };
 
 export function AdminTransactionsView() {

@@ -18,6 +18,15 @@ const CATEGORY_DEFS = [
   { slug: "pascabayar", name: "Pascabayar", type: "PASCABAYAR", icon: "ReceiptText", accent: "emerald", sortOrder: 9 },
   { slug: "esim", name: "eSIM Roaming", type: "PRABAYAR", icon: "Signal", accent: "teal", sortOrder: 10 },
   { slug: "gas", name: "Gas & Token", type: "PRABAYAR", icon: "Flame", accent: "orange", sortOrder: 11 },
+  // Rincian pascabayar: tiap jenis tagihan punya halaman sendiri agar
+  // pengguna tidak menerima campuran biller dalam satu daftar.
+  { slug: "pln-pascabayar", name: "PLN Pascabayar", type: "PASCABAYAR", icon: "Zap", accent: "amber", sortOrder: 20 },
+  { slug: "bpjs", name: "BPJS Kesehatan", type: "PASCABAYAR", icon: "HeartPulse", accent: "emerald", sortOrder: 21 },
+  { slug: "internet-tv", name: "Internet & TV", type: "PASCABAYAR", icon: "Wifi", accent: "sky", sortOrder: 22 },
+  { slug: "pbb", name: "PBB & Pajak", type: "PASCABAYAR", icon: "Landmark", accent: "stone", sortOrder: 23 },
+  { slug: "gas-pascabayar", name: "Gas Negara", type: "PASCABAYAR", icon: "Flame", accent: "orange", sortOrder: 24 },
+  { slug: "multifinance", name: "Multifinance", type: "PASCABAYAR", icon: "Building2", accent: "slate", sortOrder: 25 },
+  { slug: "ewallet-pascabayar", name: "Tagihan E-Wallet", type: "PASCABAYAR", icon: "Wallet", accent: "violet", sortOrder: 26 },
 ] as const;
 
 type CategorySlug = (typeof CATEGORY_DEFS)[number]["slug"];
@@ -61,6 +70,59 @@ const CATEGORY_MAP: Record<string, CategorySlug> = {
   pascabayar: "pascabayar",
   postpaid: "pascabayar",
 };
+
+/**
+ * Produk pascabayar Digiflazz (cmd "pasca") dipetakan ke kategori rinci
+ * sesuai kategori resmi provider. Fallback ke kategori payung "pascabayar"
+ * bila jenisnya belum dikenali.
+ */
+function mapPostpaidCategory(item: ProviderPriceItem): CategorySlug {
+  const category = String(item.category ?? "").trim().toUpperCase();
+  const brand = String(item.brand ?? "").trim().toUpperCase();
+  const text = `${category} ${brand} ${item.name ?? ""}`.toUpperCase();
+  if (category === "E-MONEY" || brand.includes("E-MONEY")) return "ewallet-pascabayar";
+  if (category === "PLN PASCABAYAR" || text.includes("PLN")) return "pln-pascabayar";
+  if (category === "BPJS KESEHATAN" || text.includes("BPJS")) return "bpjs";
+  if (category === "PBB" || text.includes("PBB")) return "pbb";
+  if (category === "GAS NEGARA" || text.includes("GAS") || text.includes("PERTAGAS")) return "gas-pascabayar";
+  if (category === "MULTIFINANCE" || text.includes("MULTIFINANCE") || text.includes("FINANCE")) return "multifinance";
+  if (
+    category === "INTERNET PASCABAYAR" ||
+    text.includes("INDIHOME") ||
+    text.includes("SPEEDY") ||
+    text.includes("INTERNET") ||
+    text.includes("TV") ||
+    text.includes("WIFI")
+  ) {
+    return "internet-tv";
+  }
+  return "pascabayar";
+}
+
+/**
+ * Tipe produk pascabayar dipilih sesuai jenis biller. Operator pascabayar
+ * tetap memakai mapping biasa ("Bebas Nominal" → DANA/GoPay/…).
+ */
+function mapPostpaidType(item: ProviderPriceItem, categorySlug: CategorySlug): ProductType {
+  switch (categorySlug) {
+    case "pln-pascabayar":
+      return "PLN_PASCABAYAR";
+    case "bpjs":
+      return "BPJS";
+    case "pbb":
+      return "PBB";
+    case "gas-pascabayar":
+      return "GAS";
+    case "multifinance":
+      return "MULTIFINANCE";
+    case "ewallet-pascabayar":
+      return "E_WALLET";
+    case "internet-tv":
+      return String(item.brand ?? "").toUpperCase().includes("TV") ? "TV" : "INTERNET";
+    default:
+      return mapProductType(item, "pascabayar");
+  }
+}
 
 const APP_RE =
   /chatgpt|openai|gemini|canva|capcut|picsart|zoom|microsoft|office 365|microsoft 365|adobe|grammarly|wps|corel|filmora|elevenlabs|perplexity|claude|midjourney|notion|duolingo|scribd|turnitin|quizlet|linkedin premium|telegram premium|antivirus|vpn|windows|autocad|freepik|envato|shutterstock/;
@@ -217,7 +279,7 @@ export async function syncCatalogFromProvider(
       skipped += 1;
       continue;
     }
-    const categorySlug = isPostpaid ? "pascabayar" : mapCategory(item);
+    const categorySlug = isPostpaid ? mapPostpaidCategory(item) : mapCategory(item);
     if (!categorySlug) {
       skipped += 1;
       continue;
@@ -240,10 +302,13 @@ export async function syncCatalogFromProvider(
     const sku = provider === "VIPAYMENT" ? `VP-${providerSku}` : providerSku;
 
     const operator = mapOperator(item, categorySlug);
-    const type = mapProductType(item, categorySlug);
+    // Pascabayar: pakai tipe dari jenis biller agar label & alur benar.
+    const type = isPostpaid ? mapPostpaidType(item, categorySlug) : mapProductType(item, categorySlug);
     const family = categorySlug === "game" ? null : resolveFamily(item.name, operator, item.familyHint);
     const costPrice = isPostpaid ? 0 : item.price;
-    const adminFee = 0;
+    // Pascabayar: biaya admin provider disimpan sebagai informasi tagihan.
+    // Tidak dipakai menghitung harga jual (nominal final dari inquiry biller).
+    const adminFee = isPostpaid ? Math.max(0, Number(item.admin ?? 0)) : 0;
     // Game dari Digiflazz hampir selalu butuh Zone ID (server/server ID).
     const requiresZone = Boolean(item.requiresZone) || categorySlug === "game";
     const inStock = item.inStock;

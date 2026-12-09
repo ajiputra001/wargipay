@@ -87,6 +87,10 @@ enum ProductType {
   BPJS
   INTERNET
   TV
+  // Jenis tagihan pascabayar tambahan dari Digiflazz.
+  PBB
+  GAS
+  MULTIFINANCE
 }
 
 enum ProductProvider {

@@ -103,6 +103,13 @@ String categoryLabel(String slug) => switch (slug) {
       'streaming' => 'Streaming',
       'apps' => 'Aplikasi',
       'pascabayar' => 'Tagihan',
+      'pln-pascabayar' => 'PLN Pascabayar',
+      'bpjs' => 'BPJS Kesehatan',
+      'internet-tv' => 'Internet & TV',
+      'pbb' => 'PBB & Pajak',
+      'gas-pascabayar' => 'Gas Negara',
+      'multifinance' => 'Multifinance',
+      'ewallet-pascabayar' => 'Tagihan E-Wallet',
       _ => slug,
     };
 

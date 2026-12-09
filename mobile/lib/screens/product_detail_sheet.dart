@@ -87,7 +87,7 @@ class ProductDetailSheet extends StatelessWidget {
                     if (product.family.isNotEmpty) ...[const Divider(height: 18), _row('Grup paket', product.family)],
                     if (product.validity.isNotEmpty) ...[const Divider(height: 18), _row('Masa aktif', product.validity)],
                     const Divider(height: 18),
-                    _row('Provider', product.provider == 'DIGIFLAZZ' ? 'Digiflazz H2H' : product.provider == 'VIPAYMENT' ? 'VIP Reseller' : product.provider),
+                    _row('Layanan oleh', 'WARGIPAY DIGITAL NUSANTARA'),
                     if (product.requiresZone) ...[const Divider(height: 18), _row('Zone ID', 'Wajib diisi saat pembelian')],
                   ]),
                 ),

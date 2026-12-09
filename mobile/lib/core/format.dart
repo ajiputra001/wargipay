@@ -110,6 +110,7 @@ String categoryLabel(String slug) => switch (slug) {
       'gas-pascabayar' => 'Gas Negara',
       'multifinance' => 'Multifinance',
       'ewallet-pascabayar' => 'Tagihan E-Wallet',
+      'pdam' => 'PDAM / Air',
       _ => slug,
     };
 

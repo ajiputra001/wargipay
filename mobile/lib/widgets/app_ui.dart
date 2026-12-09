@@ -355,5 +355,13 @@ IconData categoryIcon(String slug) => switch (slug) {
       'esim' => Icons.sim_card_rounded,
       'gas' => Icons.local_fire_department_rounded,
       'pascabayar' => Icons.receipt_long_rounded,
+      'pln-pascabayar' => Icons.bolt_rounded,
+      'bpjs' => Icons.favorite_rounded,
+      'internet-tv' => Icons.router_rounded,
+      'pbb' => Icons.account_balance_rounded,
+      'gas-pascabayar' => Icons.local_fire_department_rounded,
+      'multifinance' => Icons.business_rounded,
+      'ewallet-pascabayar' => Icons.account_balance_wallet_rounded,
+      'pdam' => Icons.water_drop_rounded,
       _ => Icons.grid_view_rounded,
     };

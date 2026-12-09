@@ -27,6 +27,7 @@ const CATEGORY_DEFS = [
   { slug: "gas-pascabayar", name: "Gas Negara", type: "PASCABAYAR", icon: "Flame", accent: "orange", sortOrder: 24 },
   { slug: "multifinance", name: "Multifinance", type: "PASCABAYAR", icon: "Building2", accent: "slate", sortOrder: 25 },
   { slug: "ewallet-pascabayar", name: "Tagihan E-Wallet", type: "PASCABAYAR", icon: "Wallet", accent: "violet", sortOrder: 26 },
+  { slug: "pdam", name: "PDAM / Air", type: "PASCABAYAR", icon: "Droplets", accent: "cyan", sortOrder: 27 },
 ] as const;
 
 type CategorySlug = (typeof CATEGORY_DEFS)[number]["slug"];
@@ -83,6 +84,7 @@ function mapPostpaidCategory(item: ProviderPriceItem): CategorySlug {
   if (category === "E-MONEY" || brand.includes("E-MONEY")) return "ewallet-pascabayar";
   if (category === "PLN PASCABAYAR" || text.includes("PLN")) return "pln-pascabayar";
   if (category === "BPJS KESEHATAN" || text.includes("BPJS")) return "bpjs";
+  if (text.includes("PDAM")) return "pdam";
   if (category === "PBB" || text.includes("PBB")) return "pbb";
   if (category === "GAS NEGARA" || text.includes("GAS") || text.includes("PERTAGAS")) return "gas-pascabayar";
   if (category === "MULTIFINANCE" || text.includes("MULTIFINANCE") || text.includes("FINANCE")) return "multifinance";
@@ -109,6 +111,8 @@ function mapPostpaidType(item: ProviderPriceItem, categorySlug: CategorySlug): P
       return "PLN_PASCABAYAR";
     case "bpjs":
       return "BPJS";
+    case "pdam":
+      return "PDAM";
     case "pbb":
       return "PBB";
     case "gas-pascabayar":

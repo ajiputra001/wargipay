@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/updater.dart';
@@ -16,6 +18,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int index = 0;
+  Timer? retryTimer;
 
   @override
   void initState() {
@@ -24,13 +27,24 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       Updater.primeFromCache();
-      Updater.check(context, force: true);
+      // Popup otomatis setiap aplikasi dibuka bila ada versi baru.
+      Updater.check(context, force: true, promptOnBoot: true);
       Updater.startPeriodic();
+
+      // Jaringan kadang belum siap tepat saat boot: ulangi sekali agar popup
+      // tetap muncul tanpa menunggu pengguna menekan tombol manual.
+      retryTimer = Timer(const Duration(seconds: 12), () {
+        if (!mounted) return;
+        if (Updater.pending.value == null) {
+          Updater.check(context, promptOnBoot: true);
+        }
+      });
     });
   }
 
   @override
   void dispose() {
+    retryTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     Updater.stopPeriodic();
     super.dispose();

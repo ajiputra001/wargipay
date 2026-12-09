@@ -1,13 +1,13 @@
 {
-  "version": "2.1.5",
-  "versionCode": 43,
+  "version": "2.1.6",
+  "versionCode": 44,
   "url": "/api/app/download",
   "notes": [
-    "Halaman detail paket dirapikan ulang: header bersih, harga jelas, rincian tanpa duplikasi, tombol beli menetap di bawah",
-    "Label 'Layanan oleh' diganti menjadi 'Provider'"
+    "Popup pembaruan kini muncul otomatis setiap aplikasi dibuka bila ada versi baru — tanpa perlu klik manual",
+    "Bila jaringan belum siap saat aplikasi dibuka, pengecekan pembaruan dicoba ulang otomatis 12 detik kemudian"
   ],
   "minVersionCode": 0,
-  "sha256": "cd809010c286eeafab7cae8ded348e07108d98b56f70dc4d1216bfc20a1caf50",
-  "size": 60778605,
+  "sha256": "82833dbef7dfea0120bd4cc5e09bf0a3cd784aad1c3a05cc8aef34c32f7e10d5",
+  "size": 60778601,
   "releasedAt": "2026-12-09"
 }

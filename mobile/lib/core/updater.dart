@@ -200,6 +200,9 @@ class Updater {
     BuildContext context, {
     bool silent = true,
     bool force = false,
+    // Saat aplikasi dibuka, tampilkan popup untuk versi baru tanpa menunggu
+    // jeda "ingatkan nanti". Jeda tetap berlaku untuk cek berkala.
+    bool promptOnBoot = false,
   }) async {
     if (_busy) return;
     _busy = true;
@@ -239,7 +242,7 @@ class Updater {
         await _showDialog(context, data, mandatory: false);
         return;
       }
-      if (await _remindedRecently()) return;
+      if (!promptOnBoot && await _remindedRecently()) return;
       if (!context.mounted) return;
       await _showDialog(context, data, mandatory: false);
     } catch (_) {

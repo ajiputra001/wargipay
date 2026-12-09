@@ -34,6 +34,8 @@ export type PascabayarInquiryResult = {
   power?: string;
   meterNo?: string;
   description?: string;
+  /** Rincian tagihan terstruktur dari provider. */
+  details?: Array<{ label: string; value: string }>;
   inquiryToken: string;
 };
 
@@ -159,6 +161,7 @@ export async function inquiryPascabayar(
     power: result.power,
     meterNo: result.meterNo,
     description: result.description,
+    details: result.details ?? [],
     inquiryToken: createInquiryToken({
       kind: "PASCABAYAR",
       productId: product.id,

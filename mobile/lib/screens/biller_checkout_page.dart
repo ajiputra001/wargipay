@@ -220,6 +220,20 @@ class _BillerCheckoutPageState extends State<BillerCheckoutPage> {
     final power = jsonString(data['power']);
     final meterNo = jsonString(data['meterNo']);
     final description = jsonString(data['description']);
+    final providerRef = jsonString(data['providerRef']);
+
+    // Rincian terstruktur dari provider (periode, nilai tagihan, denda, …).
+    final details = <(String, String)>[];
+    final rawDetails = data['details'];
+    if (rawDetails is List) {
+      for (final item in rawDetails) {
+        if (item is Map) {
+          final label = jsonString(item['label']);
+          final value = jsonString(item['value']);
+          if (label.isNotEmpty && value.isNotEmpty) details.add((label, value));
+        }
+      }
+    }
 
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -234,9 +248,11 @@ class _BillerCheckoutPageState extends State<BillerCheckoutPage> {
               child: Text(period, style: const TextStyle(color: Color(0xFF047857), fontSize: 10, fontWeight: FontWeight.w800)),
             ),
         ]),
-        const SizedBox(height: 14),
-        Text(jsonString(data['customerName'], 'Pelanggan'), style: const TextStyle(fontWeight: FontWeight.w900, color: brandNavy, fontSize: 16)),
-        const SizedBox(height: 4),
+        const SizedBox(height: 16),
+        const Text('DATA PELANGGAN', style: TextStyle(color: inkMuted, fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: .8)),
+        const SizedBox(height: 8),
+        Text(jsonString(data['customerName'], 'Pelanggan'), style: const TextStyle(fontWeight: FontWeight.w900, color: brandNavy, fontSize: 17)),
+        const SizedBox(height: 6),
         _row('Nomor pelanggan', customerNo, copyable: true),
         _row('Biller', product.name),
         if (period.isNotEmpty && period != '-') _row('Periode tagihan', period),
@@ -244,11 +260,20 @@ class _BillerCheckoutPageState extends State<BillerCheckoutPage> {
         if (power.isNotEmpty) _row('Daya', power),
         if (meterNo.isNotEmpty) _row('Nomor meter', meterNo),
         if (description.isNotEmpty) _row('Keterangan', description),
-        const Divider(height: 24),
+        if (providerRef.isNotEmpty) _row('Nomor referensi', providerRef, copyable: true),
+        if (details.isNotEmpty) ...[
+          const Divider(height: 26),
+          const Text('RINCIAN TAGIHAN', style: TextStyle(color: inkMuted, fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: .8)),
+          const SizedBox(height: 8),
+          ...details.map((entry) => _row(entry.$1, entry.$2)),
+        ],
+        const Divider(height: 26),
+        const Text('RINGKASAN PEMBAYARAN', style: TextStyle(color: inkMuted, fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: .8)),
+        const SizedBox(height: 8),
         _row('Tagihan pokok', formatIDR(bill)),
         if (admin > 0) _row('Biaya admin', formatIDR(admin)),
         if (markup > 0) _row('Biaya layanan', formatIDR(markup)),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(14),
@@ -280,29 +305,40 @@ class _BillerCheckoutPageState extends State<BillerCheckoutPage> {
     );
   }
 
-  Widget _row(String label, String value, {bool copyable = false}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Text(label, style: const TextStyle(color: inkMuted, fontSize: 12))),
-          const SizedBox(width: 10),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              style: const TextStyle(color: brandNavy, fontWeight: FontWeight.w700, fontSize: 12, height: 1.35),
-            ),
-          ),
-          if (copyable && value.isNotEmpty) ...[
-            const SizedBox(width: 4),
-            InkWell(
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: value));
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Nomor pelanggan disalin.')));
-              },
-              borderRadius: BorderRadius.circular(8),
-              child: const Padding(padding: EdgeInsets.all(3), child: Icon(Icons.copy_rounded, size: 14, color: inkMuted)),
-            ),
-          ],
-        ]),
-      );
+  Widget _row(String label, String value, {bool copyable = false}) {
+    final copyButton = copyable && value.isNotEmpty
+        ? InkWell(
+            onTap: () {
+              Clipboard.setData(ClipboardData(text: value));
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Disalin ke papan klip.')));
+            },
+            borderRadius: BorderRadius.circular(8),
+            child: const Padding(padding: EdgeInsets.all(3), child: Icon(Icons.copy_rounded, size: 14, color: inkMuted)),
+          )
+        : null;
+    final labelWidget = Text(label, style: const TextStyle(color: inkMuted, fontSize: 12));
+    final valueStyle = TextStyle(
+      color: brandNavy,
+      fontWeight: copyable ? FontWeight.w800 : FontWeight.w700,
+      fontSize: 12,
+      height: 1.4,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      // Nilai panjang dipindah ke baris sendiri agar tidak berdesakan.
+      child: value.length > 32
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [labelWidget, if (copyButton != null) copyButton]),
+              const SizedBox(height: 3),
+              Text(value, style: valueStyle),
+            ])
+          : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: labelWidget),
+              const SizedBox(width: 10),
+              Flexible(child: Text(value, textAlign: TextAlign.right, style: valueStyle)),
+              if (copyButton != null) ...[const SizedBox(width: 4), copyButton],
+            ]),
+    );
+  }
 }

@@ -233,15 +233,70 @@ export async function inquiryPostpaid(params: {
   }
 
   const extra = data as unknown as Record<string, unknown>;
-  const pick = (...keys: string[]) => {
-    for (const key of keys) {
-      const value = extra[key];
-      if (value !== undefined && value !== null && String(value).trim() !== "") {
-        return String(value).trim();
+  const text = (value: unknown): string | undefined => {
+    if (value === undefined || value === null) return undefined;
+    if (typeof value === "object") return undefined; // objek diurai terpisah
+    const trimmed = String(value).trim();
+    return trimmed === "" ? undefined : trimmed;
+  };
+  const money = (value: unknown): string | undefined => {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n === 0) return undefined;
+    return `Rp${n.toLocaleString("id-ID")}`;
+  };
+
+  /** `desc` pascabayar Digiflazz berupa objek berisi detail tagihan. */
+  const details: Array<{ label: string; value: string }> = [];
+  const rawDesc = extra.desc ?? extra.description ?? extra.keterangan;
+  const descObj =
+    rawDesc && typeof rawDesc === "object" && !Array.isArray(rawDesc)
+      ? (rawDesc as Record<string, unknown>)
+      : null;
+
+  const simpleFields: Array<[string, string]> = [
+    ["tarif", "Tarif"],
+    ["tariff", "Tarif"],
+    ["daya", "Daya"],
+    ["power", "Daya"],
+    ["lembar_tagihan", "Jumlah lembar tagihan"],
+    ["jatuh_tempo", "Jatuh tempo"],
+    ["tenor", "Tenor"],
+    ["max_payment", "Maksimal pembayaran"],
+    ["alamat", "Alamat"],
+    ["meter_no", "Nomor meter"],
+    ["subscriber_id", "ID pelanggan"],
+  ];
+  if (descObj) {
+    for (const [key, label] of simpleFields) {
+      const value = descObj[key];
+      const rendered = key === "max_payment" ? money(value) : text(value);
+      if (rendered && !details.some((row) => row.label === label)) {
+        details.push({ label, value: rendered });
       }
     }
-    return undefined;
-  };
+    const billRows = Array.isArray(descObj.detail) ? descObj.detail : [];
+    billRows.forEach((entry, index) => {
+      if (!entry || typeof entry !== "object") return;
+      const row = entry as Record<string, unknown>;
+      const parts: string[] = [];
+      const periode = text(row.periode);
+      if (periode) parts.push(`Periode ${periode}`);
+      const tagihan = money(row.nilai_tagihan);
+      if (tagihan) parts.push(`Tagihan ${tagihan}`);
+      const admin = money(row.admin);
+      if (admin) parts.push(`Admin ${admin}`);
+      const denda = money(row.denda);
+      if (denda) parts.push(`Denda ${denda}`);
+      const lainnya = money(row.biaya_lain);
+      if (lainnya) parts.push(`Biaya lain ${lainnya}`);
+      if (parts.length > 0) {
+        details.push({
+          label: billRows.length > 1 ? `Lembar ${index + 1}` : "Rincian tagihan",
+          value: parts.join(" · "),
+        });
+      }
+    });
+  }
 
   return {
     providerRef: params.refId,
@@ -252,10 +307,12 @@ export async function inquiryPostpaid(params: {
     providerAdmin: Math.max(0, Number(data.admin ?? 0)),
     providerSellingPrice: Math.max(0, Number(data.selling_price ?? 0)),
     message: data.message ?? "Tagihan ditemukan.",
-    tariff: pick("tarif", "tariff"),
-    power: pick("daya", "power"),
-    meterNo: pick("meter_no", "subscriber_id", "no_meter"),
-    description: pick("desc", "description", "keterangan"),
+    tariff: text(extra.tarif) ?? (descObj ? text(descObj.tarif) : undefined),
+    power: text(extra.daya) ?? (descObj ? text(descObj.daya) : undefined),
+    meterNo: text(extra.meter_no) ?? (descObj ? text(descObj.meter_no) : undefined),
+    // Hanya teks murni; objek `desc` sudah diurai menjadi `details`.
+    description: typeof rawDesc === "string" ? text(rawDesc) : undefined,
+    details,
     raw: json,
   };
 }

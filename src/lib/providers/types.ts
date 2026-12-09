@@ -29,6 +29,8 @@ export type PostpaidInquiry = {
   power?: string;
   meterNo?: string;
   description?: string;
+  /** Rincian tagihan terstruktur (periode, nilai, denda, jatuh tempo, …). */
+  details?: Array<{ label: string; value: string }>;
   raw: unknown;
 };
 

@@ -3,16 +3,16 @@
  * Perbarui angka ini setiap merilis APK baru.
  */
 export const APP_VERSION = {
-  version: "2.1.1",
-  versionCode: 39,
+  version: "2.1.2",
+  versionCode: 40,
   url: "/api/app/download",
   notes: [
-    "Pascabayar: ketuk biller kini membuka halaman cek tagihan tersendiri — jelas di mana harus mengisi nomor pelanggan",
-    "Hasil cek tagihan lebih lengkap: nama, nomor pelanggan, periode, tarif/daya, tagihan pokok, biaya admin, biaya layanan, dan total",
-    "Pencarian biller pada setiap kategori tagihan",
+    "Hasil cek tagihan dirapikan: bagian Data Pelanggan, Rincian Tagihan, dan Ringkasan Pembayaran",
+    "Tulisan 'object Object' pada keterangan diperbaiki — rincian periode/tagihan/denda/jatuh tempo kini tampil rapi",
+    "Nomor referensi transaksi ikut ditampilkan dan bisa disalin",
   ],
   minVersionCode: 0,
-  sha256: "cec77fc247ecee10429bf32a60bdca0137a90d93e2d3f08c7a4bf0218674a129",
-  size: 60778517,
+  sha256: "9ac1285983a029b803504ca407b1e31fbecc5408b366cedd40374449eb14ffd7",
+  size: 60778521,
   releasedAt: "2026-12-09",
 };

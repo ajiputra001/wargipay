@@ -141,14 +141,25 @@ class ProductDetailSheet extends StatelessWidget {
 
   Widget _sectionTitle(String title) => Text(title, style: const TextStyle(fontWeight: FontWeight.w900, color: brandNavy, fontSize: 13.5));
 
-  Widget _infoRow(String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Text(label, style: const TextStyle(color: inkMuted, fontSize: 12))),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(value, textAlign: TextAlign.right, style: const TextStyle(color: brandNavy, fontWeight: FontWeight.w700, fontSize: 12, height: 1.35)),
-          ),
-        ]),
-      );
+  Widget _infoRow(String label, String value) {
+    // Nilai panjang (mis. "WARGIPAY DIGITAL NUSANTARA") diletakkan di baris
+    // sendiri agar tidak meluber ke pojok kanan.
+    final stacked = value.length > 26;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      child: stacked
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: const TextStyle(color: inkMuted, fontSize: 12)),
+              const SizedBox(height: 3),
+              Text(value, style: const TextStyle(color: brandNavy, fontWeight: FontWeight.w700, fontSize: 12, height: 1.4)),
+            ])
+          : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: Text(label, style: const TextStyle(color: inkMuted, fontSize: 12))),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(value, textAlign: TextAlign.right, style: const TextStyle(color: brandNavy, fontWeight: FontWeight.w700, fontSize: 12, height: 1.35)),
+              ),
+            ]),
+    );
+  }
 }

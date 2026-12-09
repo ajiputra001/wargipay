@@ -1,13 +1,12 @@
 {
-  "version": "2.1.6",
-  "versionCode": 44,
+  "version": "2.1.7",
+  "versionCode": 45,
   "url": "/api/app/download",
   "notes": [
-    "Popup pembaruan kini muncul otomatis setiap aplikasi dibuka bila ada versi baru — tanpa perlu klik manual",
-    "Bila jaringan belum siap saat aplikasi dibuka, pengecekan pembaruan dicoba ulang otomatis 12 detik kemudian"
+    "Baris 'Provider' pada detail paket kini rata kiri dan sejajar dengan baris lainnya"
   ],
   "minVersionCode": 0,
-  "sha256": "82833dbef7dfea0120bd4cc5e09bf0a3cd784aad1c3a05cc8aef34c32f7e10d5",
-  "size": 60778601,
+  "sha256": "28f9691be759a23020f417db05a247a709315e4a362c3407f437432085112f84",
+  "size": 60778605,
   "releasedAt": "2026-12-09"
 }

@@ -73,6 +73,33 @@ String initialsOf(String value) {
   return '${parts.first.substring(0, 1)}${parts.last.substring(0, 1)}'.toUpperCase();
 }
 
+/// Bersihkan teks dari provider yang masih mengandung HTML menjadi teks biasa.
+String plainText(dynamic value, {int maxLength = 600, bool inline = false}) {
+  var text = '${value ?? ''}';
+  if (text.isEmpty) return '';
+  text = text
+      .replaceAll('\r\n', '\n')
+      .replaceAll(RegExp(r'<\s*br\s*/?>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'<\s*/\s*(p|div|li|ul|ol|tr|h[1-6])\s*>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'<[^>]*>'), '')
+      .replaceAll('&nbsp;', ' ')
+      .replaceAll('&amp;', '&')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&apos;', "'")
+      .replaceAll(RegExp(r'[ \t]+'), ' ')
+      .replaceAll(RegExp(r' ?\n ?'), '\n')
+      .replaceAll(RegExp(r'\n{2,}'), '\n')
+      .trim();
+  if (inline) {
+    text = text.replaceAll(RegExp(r'\s*\n\s*'), ' ').replaceAll(RegExp(r' {2,}'), ' ').trim();
+  }
+  if (text.length > maxLength) text = '${text.substring(0, maxLength).trimRight()}…';
+  return text;
+}
+
 String statusLabel(String status) => switch (status.toUpperCase()) {
       'AWAITING_PAYMENT' => 'Belum dibayar',
       'PENDING' => 'Diproses',

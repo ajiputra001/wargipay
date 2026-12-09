@@ -39,6 +39,7 @@ const RULES_BY_OPERATOR: Record<string, FamilyRule[]> = {
   ],
   TELKOMSEL: [
     { match: ["BY.U", "BYU"], family: "By.U" },
+    { match: ["SURPRISE"], family: "Surprise Deal" },
     { match: ["COMBO SAKTI"], family: "Combo Sakti" },
     { match: ["ILMUPEDIA"], family: "Ilmupedia" },
     { match: ["OMG"], family: "OMG!" },

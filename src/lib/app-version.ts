@@ -3,16 +3,15 @@
  * Perbarui angka ini setiap merilis APK baru.
  */
 export const APP_VERSION = {
-  version: "2.1.2",
-  versionCode: 40,
+  version: "2.1.3",
+  versionCode: 41,
   url: "/api/app/download",
   notes: [
-    "Hasil cek tagihan dirapikan: bagian Data Pelanggan, Rincian Tagihan, dan Ringkasan Pembayaran",
-    "Tulisan 'object Object' pada keterangan diperbaiki — rincian periode/tagihan/denda/jatuh tempo kini tampil rapi",
-    "Nomor referensi transaksi ikut ditampilkan dan bisa disalin",
+    "Ketuk paket data/pulsa kini membuka halaman detail paket lengkap: deskripsi provider, masa aktif, grup paket, harga, dan status stok",
+    "Paket Telkomsel Surprise Deal kini punya filter grup sendiri — tidak lagi tercampur dengan paket reguler",
   ],
   minVersionCode: 0,
-  sha256: "9ac1285983a029b803504ca407b1e31fbecc5408b366cedd40374449eb14ffd7",
-  size: 60778521,
+  sha256: "6bb246ef7e4ae0d757b52609aa47ecb05db20a73a9422748e83638c61d51b435",
+  size: 60778605,
   releasedAt: "2026-12-09",
 };

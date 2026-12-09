@@ -13,6 +13,7 @@ import '../core/theme.dart';
 import '../widgets/app_ui.dart';
 import 'brand_picker_sheet.dart';
 import 'checkout_sheet.dart';
+import 'product_detail_sheet.dart';
 import 'transaction_detail_page.dart';
 
 class ProductsPage extends StatefulWidget {
@@ -446,6 +447,20 @@ class _ProductsPageState extends State<ProductsPage> {
       if (!ok || plnInquiry == null) return;
     }
     if (!mounted) return;
+
+    // Tampilkan detail paket lengkap dulu (deskripsi provider, masa aktif,
+    // grup paket, harga) sebelum masuk ke konfirmasi PIN.
+    final proceed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => ProductDetailSheet(
+        product: product,
+        onBuy: () => Navigator.of(sheetContext).pop(true),
+      ),
+    );
+    if (proceed != true || !mounted) return;
+
     final transaction = await showModalBottomSheet<TransactionModel>(
       context: context,
       isScrollControlled: true,
